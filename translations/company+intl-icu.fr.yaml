@@ -58,6 +58,7 @@ admin:
     legal_basis: "Textes"
     condition: "Condition"
     source_url: "Source officielle"
+    marks: "À savoir"
     online_short: "en ligne : {date}"
     sync: "Calculer les obligations"
     synced: "Obligations calculées : {added} ajoutée(s), {updated} mise(s) à jour, {removed} retirée(s)."

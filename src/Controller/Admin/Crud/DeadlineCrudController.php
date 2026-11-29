@@ -93,9 +93,11 @@ class DeadlineCrudController extends AbstractCrudController
     {
         // A computed row: its title, date and company are the register's (company:deadlines:sync writes them again).
         $computed = ($entity = $this->adminContext->getEntity()) instanceof Deadline && $entity->isComputed();
-        yield TextField::new('title', '@company.admin.deadline.title')->setColumns(6)->setDisabled($computed)
-            ->formatValue(fn ($title, $deadline) => $this->title($deadline, (string) $title));
+        yield TextField::new('title', '@company.admin.deadline.title')->setColumns(6)->setDisabled($computed);
         yield DateField::new('dueOn', '@company.admin.deadline.due_on')->setColumns(3)->setDisabled($computed);
+        // The list's column of what to know about the date: online later, the usual date to be confirmed, conditional.
+        yield TextField::new('onlineDueOn', '@company.admin.deadline.marks')->onlyOnIndex()
+            ->formatValue(fn ($online, $deadline) => $this->marks($deadline));
         yield BooleanField::new('yearly', '@company.admin.deadline.yearly')->setColumns(3)->setDisabled($computed);
         yield TextField::new('siren', '@company.admin.deadline.siren')->setFormType(SirenType::class)->setRequired(false)
             ->formatValue(static fn ($siren) => Siren::format($siren) ?? $siren)
@@ -137,23 +139,24 @@ class DeadlineCrudController extends AbstractCrudController
         return implode(' — ', $lines);
     }
 
-    /** The title, and for a computed row the date online when later, "date usuelle, à confirmer", "sous condition". */
-    private function title(mixed $deadline, string $text): string
+    /** What to know about a computed row's date: the date online when later, "date usuelle, à confirmer", "sous condition". */
+    private function marks(mixed $deadline): string
     {
         if (!$deadline instanceof Deadline || null === $this->translator) {
-            return $text;
+            return '';
         }
+        $marks = [];
         if ($deadline->getOnlineDueOn()) {
-            $text .= ' · '.$this->translator->trans('admin.deadline.online_short', ['date' => $deadline->getOnlineDueOn()->format('d/m/Y')], 'company');
+            $marks[] = $this->translator->trans('admin.deadline.online_short', ['date' => $deadline->getOnlineDueOn()->format('d/m/Y')], 'company');
         }
         if (!$deadline->isConfirmed()) {
-            $text .= ' · '.$this->translator->trans('deadline.unconfirmed', [], 'company');
+            $marks[] = $this->translator->trans('deadline.unconfirmed', [], 'company');
         }
         if ($deadline->isConditional()) {
-            $text .= ' · '.$this->translator->trans('deadline.conditional', [], 'company');
+            $marks[] = $this->translator->trans('deadline.conditional', [], 'company');
         }
 
-        return $text;
+        return implode(' · ', $marks);
     }
 
     /** The company's obligations of the next twelve months written again as deadlines (DeadlineSync). */

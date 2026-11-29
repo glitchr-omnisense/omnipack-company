@@ -58,6 +58,7 @@ admin:
     legal_basis: "Legal basis"
     condition: "Condition"
     source_url: "Official source"
+    marks: "To know"
     online_short: "online: {date}"
     sync: "Compute the obligations"
     synced: "Obligations computed: {added} added, {updated} updated, {removed} removed."
