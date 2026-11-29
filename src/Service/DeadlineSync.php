@@ -6,8 +6,6 @@ use Base\Company\Entity\Deadline;
 use Base\Company\Model\SyncReport;
 use Base\Contract\UnitOfWork;
 use Base\Database\Repository\Repositories;
-use Symfony\Component\Translation\TranslatorBagInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The company's computed obligations (CompanyObligations) written as
@@ -23,8 +21,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - rows typed by hand are never touched; computed rows are not yearly
  *   (each year's occurrence is a row of its own) and carry the site's SIREN.
  *
- * The title is the register's, in the site's language when the bundle has
- * the obligation's code (company domain, obligation.<code>).
+ * Its texts - title, office, legal basis, condition - are the register's,
+ * in the language CompanyObligations asked (the site's): omnistate owns
+ * them, a sync rewrites them on the rows it already holds.
  */
 class DeadlineSync
 {
@@ -33,7 +32,6 @@ class DeadlineSync
         private readonly SiteCompany $company,
         private readonly Repositories $repositories,
         private readonly UnitOfWork $unitOfWork,
-        private readonly ?TranslatorInterface $translator = null,
     ) {
     }
 
@@ -102,42 +100,10 @@ class DeadlineSync
             ->setCondition($obligation->condition);
     }
 
-    /** The register's title, or the bundle's words for that obligation in the site's language. */
+    /** The register's title, in the language asked. */
     private function title(object $obligation): string
     {
-        $id = 'obligation.'.$obligation->code;
-        if ($this->translates($id)) {
-            $from = $obligation->period->from?->earliest();
-            $to = $obligation->period->to?->latest() ?? $obligation->period->from?->latest();
-
-            return mb_substr($this->translator->trans($id, [
-                'year' => $to?->format('Y') ?? '',
-                'month' => $from?->format('m/Y') ?? '',
-                'period' => (string) $obligation->period,
-            ], 'company'), 0, 160);
-        }
-
         return mb_substr($obligation->title, 0, 160);
-    }
-
-    /**
-     * Whether the bundle has words for it in the site's language: its locale's catalogue, or a fallback of the same
-     * language (fr_FR → fr) - not another language's, where the register's own title is better.
-     */
-    private function translates(string $id): bool
-    {
-        if (!$this->translator instanceof TranslatorBagInterface) {
-            return false;
-        }
-        $catalogue = $this->translator->getCatalogue();
-        $language = strtok($catalogue->getLocale(), '_-');
-        for (; null !== $catalogue && strtok($catalogue->getLocale(), '_-') === $language; $catalogue = $catalogue->getFallbackCatalogue()) {
-            if ($catalogue->defines($id, 'company+intl-icu') || $catalogue->defines($id, 'company')) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** @return list<mixed> what a sync may change on a row */

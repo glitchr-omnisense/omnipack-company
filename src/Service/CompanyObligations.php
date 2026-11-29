@@ -10,6 +10,7 @@ use Omnistate\Model\TaxRegime;
 use Omnistate\Model\VatRegime;
 use Omnistate\Omnistate;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The site's company's legal and tax obligations, computed by
@@ -18,7 +19,8 @@ use Psr\Log\LoggerInterface;
  * SIREN, and what the settings page says - the tax regime (empty: the
  * legal form's default), the VAT regime, the financial year's closing day,
  * whether it has employees and owns real property, and the register's own
- * options (company.options.*).
+ * options (company.options.*). The registers' texts are asked in the site's
+ * language (framework.default_locale), English where a register lacks it.
  *
  * Nothing here is required: without omnistate's obligations, without a
  * SIREN, without the registers' identity, or for a profile no register
@@ -64,6 +66,8 @@ class CompanyObligations
         private readonly SettingBagInterface $settings,
         private readonly ?Omnistate $omnistate = null,
         private readonly ?LoggerInterface $logger = null,
+        /** The language the registers' texts are asked in: the site's (framework.default_locale). */
+        #[Autowire('%kernel.default_locale%')] private readonly ?string $locale = null,
     ) {
     }
 
@@ -107,17 +111,22 @@ class CompanyObligations
         }
 
         try {
-            return new ObligationQuery(
-                legalForm: new LegalForm($identity->legalFormCode),
-                createdOn: $identity->createdOn,
-                within: Period::between($today, $today->modify(self::AHEAD)),
-                closing: $this->closing(),
-                taxRegime: TaxRegime::tryFrom((string) $this->settings->getScalar(self::TAX_REGIME)),
-                vatRegime: VatRegime::tryFrom((string) $this->settings->getScalar(self::VAT_REGIME)) ?? VatRegime::NONE,
-                hasEmployees: self::flag($this->settings->getScalar(self::HAS_EMPLOYEES)),
-                ownsProperty: self::flag($this->settings->getScalar(self::OWNS_PROPERTY)),
-                options: $options,
-            );
+            $arguments = [
+                'legalForm' => new LegalForm($identity->legalFormCode),
+                'createdOn' => $identity->createdOn,
+                'within' => Period::between($today, $today->modify(self::AHEAD)),
+                'closing' => $this->closing(),
+                'taxRegime' => TaxRegime::tryFrom((string) $this->settings->getScalar(self::TAX_REGIME)),
+                'vatRegime' => VatRegime::tryFrom((string) $this->settings->getScalar(self::VAT_REGIME)) ?? VatRegime::NONE,
+                'hasEmployees' => self::flag($this->settings->getScalar(self::HAS_EMPLOYEES)),
+                'ownsProperty' => self::flag($this->settings->getScalar(self::OWNS_PROPERTY)),
+                'options' => $options,
+            ];
+            if (property_exists(ObligationQuery::class, 'locale')) {
+                $arguments['locale'] = $this->locale(); // omnisense/omnistate from the obligations' locale on
+            }
+
+            return new ObligationQuery(...$arguments);
         } catch (\InvalidArgumentException $e) {
             return $this->fail($e->getMessage());
         }
@@ -177,6 +186,12 @@ class CompanyObligations
         $closing = (string) $this->settings->getScalar(self::CLOSING);
 
         return 1 === preg_match('/^(\d{2})-(\d{2})$/', $closing, $m) && checkdate((int) $m[1], (int) $m[2], 2024) ? $closing : '12-31';
+    }
+
+    /** The site's language as BCP 47 ("fr_FR" → "fr-FR"); English when none is configured. */
+    public function locale(): string
+    {
+        return str_replace('_', '-', trim((string) $this->locale)) ?: 'en';
     }
 
     private function fail(string $reason): null

@@ -68,7 +68,8 @@ why.
 | an obligation gone | a computed row no longer given (the profile changed) is removed, unless it is done or past |
 | nothing computed | nothing is removed (`SyncReport::$skipped` says why) |
 | hand-typed rows | never touched |
-| each row | not yearly (each year's occurrence is a row), the site's SIREN, the register's title - in the site's language when the bundle has words for its code (`obligation.<code>`, the `company` domain), else the register's |
+| each row | not yearly (each year's occurrence is a row), the site's SIREN, the register's texts as they come |
+| the texts | asked in the site's language (`framework.default_locale`, `CompanyObligations::locale()`: omnistate's `ObligationQuery::$locale`), English where a register lacks it; omnistate owns them - a sync rewrites the title, office, legal basis and condition of the rows it holds, their state and notes kept |
 
 `SyncReport`: `added`, `updated`, `removed`, `unchanged`, `skipped`.
 

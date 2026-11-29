@@ -17,9 +17,9 @@ autoloader it finds (its own `vendor/`, the current directory's, the application
 classes of the omnipack/* packages it requires or suggests, read beside the checkout.
 
 ```
-.........................................                          41 / 41 (100%)
+..........................................                          42 / 42 (100%)
 
-OK (41 tests, 161 assertions)
+OK (42 tests, 168 assertions)
 ```
 
 ## What each test checks
@@ -46,9 +46,10 @@ OK (41 tests, 161 assertions)
   in place of omnistate/france: the obligations written once, a second sync adding nothing, the
   hand-typed row untouched, the query made of the register's legal form and creation date and the
   settings (an empty tax regime the form's default, the options, twelve months ahead); a corrected
-  date moving the row with its done and reminded state and its notes; an obligation gone removed
+  date moving the row with its done and reminded state and its notes; a re-sync rewriting the texts
+  (another language) with the state and notes kept; the query asked in the site's language; an obligation gone removed
   unless done or past; nothing touched when nothing can be computed; the settings page asking
-  what the calendar depends on; the reminder in French with the office, an unconfirmed date, the
+  what the calendar depends on; the reminder with the register's French title, the office, an unconfirmed date, the
   condition, the legal basis and the source.
 - `tests/Controller/CrudRequiredFieldsTest.php` - on omnipack/admin's `CrudFieldsTestCase`:
   the title and the date required, the SIREN, the date handled and the notes optional.

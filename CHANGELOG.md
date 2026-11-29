@@ -25,7 +25,9 @@ omnipack/company: the site's company and its deadlines, on omnisense/omnibase 7.
   past; `company:deadlines:sync`, also run by `company:deadlines:remind`, and **Calculer les obligations** on the
   list (`syncObligations`). A computed row keeps `office`, `form`, `legalBasis`, `sourceUrl`, `onlineDueOn`,
   `confirmed`, `condition` (column `conditionText`), its title and date read-only; the list, the card and the
-  reminder e-mail show them. French titles for omnistate/france's codes (`obligation.<code>`).
+  reminder e-mail show them. The registers' texts are asked in the site's language
+  (`framework.default_locale`, omnistate's `ObligationQuery::$locale`) and stored as they come; a sync rewrites them
+  on the rows it holds.
 - The registers' options on the settings page, by the register's own keys and only for the registers installed
   (`CompanyObligations::REGISTER_OPTIONS`, `offeredOptions()`): omnistate/france's `turnover`, `corporate_tax`,
   `vat_last_year`, `cfe_last_year`, `cvae_last_year` (amounts in euros, the year each is of in its help),

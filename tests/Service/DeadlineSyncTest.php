@@ -73,7 +73,7 @@ final class DeadlineSyncTest extends TestCase
         $settings = new ReadSettings(fn (string $path) => $this->settings[$path] ?? null);
         $omnistate = new Omnistate(companies: [$this->companies()], obligations: [$this->register()]);
         $this->company = new SiteCompany($settings, new ArrayAdapter(), $omnistate);
-        $this->obligations = new CompanyObligations($this->company, $settings, $omnistate);
+        $this->obligations = new CompanyObligations($this->company, $settings, $omnistate, null, 'fr_FR');
         $this->sync = new DeadlineSync($this->obligations, $this->company, $this->persistence, $this->persistence);
     }
 
@@ -104,6 +104,9 @@ final class DeadlineSyncTest extends TestCase
         self::assertSame(['unfurnished_homes_only' => true], $this->asked->options);
         self::assertSame('12-31', $this->asked->closing);
         self::assertSame('2027-11-29', $this->asked->to()->format('Y-m-d'), 'twelve months ahead');
+        if (property_exists(ObligationQuery::class, 'locale')) {
+            self::assertSame('fr-fr', strtolower($this->asked->locale), 'the site\'s language');
+        }
 
         $report = $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
         self::assertSame([0, 0, 0, 2], [$report->added, $report->updated, $report->removed, $report->unchanged], 'run again: nothing more');
@@ -132,6 +135,24 @@ final class DeadlineSyncTest extends TestCase
         self::assertSame(7, $row->getRemindedDays());
         self::assertFalse($row->isConfirmed());
         self::assertSame('Envoyée par le cabinet', $row->getNotes(), 'the notes are the administrator\'s');
+    }
+
+    public function testAReSyncRewritesTheTextsAndKeepsTheState(): void
+    {
+        $this->answer = [self::obligation('fr.2072', '2027-05-04', title: 'Return of the results (2072)', office: 'Business tax office (DGFiP)')];
+        $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+        $row = $this->computed()['france|fr.2072|2026'];
+        $row->markDone(new \DateTimeImmutable('2026-11-29'))->remind(new \DateTimeImmutable('2027-05-04'), 30)->setNotes('Cabinet');
+
+        $this->answer = [self::obligation('fr.2072', '2027-05-04', title: 'Déclaration de résultats 2072', office: 'Service des impôts des entreprises (DGFiP)')];
+        $report = $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+
+        self::assertSame(1, $report->updated);
+        self::assertSame('Déclaration de résultats 2072', $row->getTitle());
+        self::assertSame('Service des impôts des entreprises (DGFiP)', $row->getOffice());
+        self::assertTrue($row->isDone(new \DateTimeImmutable('2026-11-29')));
+        self::assertSame(30, $row->getRemindedDays());
+        self::assertSame('Cabinet', $row->getNotes());
     }
 
     public function testAnObligationGoneIsRemovedUnlessDoneOrPast(): void
@@ -219,8 +240,8 @@ final class DeadlineSyncTest extends TestCase
         $translator = new Translator('fr');
         $translator->addLoader('yaml', new YamlFileLoader());
         $translator->addResource('yaml', __DIR__.'/../../translations/company+intl-icu.fr.yaml', 'fr', 'company+intl-icu');
-        $this->answer = [self::obligation('fr.accounts.approval', '2027-06-30', confirmed: false, condition: 'The statutes set the deadline.', form: null)];
-        (new DeadlineSync($this->obligations, $this->company, $this->persistence, $this->persistence, $translator))->sync(new \DateTimeImmutable('2026-11-29'));
+        $this->answer = [self::obligation('fr.accounts.approval', '2027-06-30', confirmed: false, condition: 'Les statuts fixent le délai.', form: null, title: 'Approbation des comptes annuels de l\'exercice 2026')];
+        $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
         $sent = [];
         $mailer = new class($sent) implements MailerInterface {
             public function __construct(private array &$sent)
@@ -262,10 +283,10 @@ final class DeadlineSyncTest extends TestCase
         (new BodyRenderer($twig))->render($email);
         $html = html_entity_decode((string) $email->getHtmlBody(), \ENT_QUOTES);
 
-        self::assertSame('Dans 7 jours : Approbation des comptes de l\'exercice 2026', $email->getSubject(), 'the obligation in the site\'s language');
+        self::assertSame('Dans 7 jours : Approbation des comptes annuels de l\'exercice 2026', $email->getSubject(), 'the register\'s title, as it came');
         self::assertStringContainsString('Auprès de : Service des impôts des entreprises (DGFiP)', $html);
         self::assertStringContainsString('Date usuelle, à confirmer', $html);
-        self::assertStringContainsString('Sous condition : The statutes set the deadline.', $html);
+        self::assertStringContainsString('Sous condition : Les statuts fixent le délai.', $html);
         self::assertStringContainsString('href="https://www.impots.gouv.fr/"', $html);
         self::assertStringContainsString('Textes : CGI', $html);
     }
@@ -284,10 +305,10 @@ final class DeadlineSyncTest extends TestCase
         return $rows;
     }
 
-    private static function obligation(string $code, string $due, ?string $online = null, ?Period $period = null, bool $confirmed = true, ?string $condition = null, ?string $form = '2072-S-SD'): Obligation
+    private static function obligation(string $code, string $due, ?string $online = null, ?Period $period = null, bool $confirmed = true, ?string $condition = null, ?string $form = '2072-S-SD', ?string $title = null, string $office = 'Service des impôts des entreprises (DGFiP)'): Obligation
     {
         return new Obligation(
-            $code, 'Obligation '.$code, 'Service des impôts des entreprises (DGFiP)', new \DateTimeImmutable($due), 'CGI, art. 1', $period ?? Period::year(2026),
+            $code, $title ?? 'Obligation '.$code, $office, new \DateTimeImmutable($due), 'CGI, art. 1', $period ?? Period::year(2026),
             ObligationKind::DECLARATION, 'france', 'https://www.impots.gouv.fr/', $confirmed, null === $online ? null : new \DateTimeImmutable($online), $form, $condition,
         );
     }
