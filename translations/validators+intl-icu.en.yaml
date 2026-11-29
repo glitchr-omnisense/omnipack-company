@@ -1,0 +1,3 @@
+company:
+  siren:
+    invalid: "This is not a SIREN: nine digits, the last one a check digit."

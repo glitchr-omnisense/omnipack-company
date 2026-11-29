@@ -1,0 +1,6 @@
+# The names of omnipack/company's entities, which omnipack/admin titles its screens with
+# (en of /admin/deadlines).
+company:
+  deadline:
+    _singular: "deadline"
+    _plural: "deadlines"

@@ -1,0 +1,36 @@
+{# Base\Company\Admin\Widget\NextDeadlinesWidgetType: the next deadlines, the closest first, in omnibase/admin's dashboard card. #}
+<section class="dash-card company-deadlines" data-company-card="deadlines">
+    <header class="dash-card-head">
+        <div class="dash-card-titles">
+            <h2 class="dash-card-title">{{ widget.label|trans({}, 'admin') }}</h2>
+            <span class="dash-card-sub">{{ 'widget.sub'|trans({count: rows|length}, 'company') }}</span>
+        </div>
+        <span class="dash-card-actions">
+            <a class="dash-card-action" href="{{ path('admin_crud_deadlines_new') }}" title="{{ 'widget.add'|trans({}, 'company') }}"><i class="fa-solid fa-plus"></i></a>
+            <a class="dash-card-action" href="{{ path('admin_crud_deadlines_index') }}" title="{{ 'widget.open'|trans({}, 'company') }}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+        </span>
+    </header>
+    <div class="dash-card-panel">
+        {% if rows %}
+        <ul class="dash-rows">
+            {% for row in rows %}
+            <li><a class="dash-row company-deadline{{ row.left <= 7 ? ' is-near' }}" href="{{ path('admin_crud_deadlines_edit', {entityId: row.deadline.id}) }}">
+                <i class="fa-solid {{ row.deadline.yearly ? 'fa-rotate' : 'fa-calendar-day' }} dash-row-icon" aria-hidden="true"></i>
+                <span class="dash-row-label">{{ row.deadline.title }}<small>{{ row.on|format_date('long') }}{% if row.siren %} · {{ 'widget.siren'|trans({siren: row.siren}, 'company') }}{% endif %}</small></span>
+                <span class="company-deadline-left">{{ 'widget.left'|trans({count: row.left}, 'company') }}</span>
+            </a></li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="company-deadlines-empty">{{ 'widget.none'|trans({}, 'company') }}</p>
+        {% endif %}
+    </div>
+</section>
+<style>
+    .company-deadlines .dash-row { grid-template-columns: auto minmax(0, 1fr) auto; color: inherit; text-decoration: none; }
+    .company-deadlines .dash-row-label { overflow: hidden; text-overflow: ellipsis; }
+    .company-deadlines .dash-row-label small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .company-deadline-left { font-size: .8rem; color: var(--admin-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .company-deadline.is-near .company-deadline-left { color: var(--admin-danger); font-weight: 600; }
+    .company-deadlines-empty { margin: 0; font-size: .85rem; color: var(--admin-muted); }
+</style>

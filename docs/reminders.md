@@ -1,0 +1,48 @@
+---
+title: Reminders
+order: 35
+---
+
+# Reminders
+
+## The command
+
+```bash
+bin/console company:deadlines:remind                    # what is due today, sent and remembered
+bin/console company:deadlines:remind --dry-run          # listed, nothing sent nor remembered
+bin/console company:deadlines:remind --date=2026-12-14  # as if it were that day
+```
+
+It is meant for a daily cron (no Symfony Scheduler). `Base\Company\Service\DeadlineReminders`
+does the work; `remind(?$today, bool $send = true)` returns what was due.
+
+## When
+
+For each deadline, its next occurrence and the days left to it. The steps are
+`company.reminders.days` (`[30, 7, 1]` by default): the closest step reached - the smallest
+that is at least the days left - is due unless its reminder, or a closer one's, already went
+out for that occurrence. So:
+
+- each step's e-mail goes out once: run twice the same day, nothing more;
+- a day the cron did not run is caught up by one e-mail, the closest step's, not one per step
+  missed;
+- a deadline typed 5 days before its date gets the 7 days' reminder at the next run;
+- an occurrence marked done, or a one-off gone past, gets nothing;
+- the next occurrence of a yearly deadline starts afresh.
+
+The deadline remembers the reminder (`remindedFor`, `remindedDays`), flushed after the run.
+
+## Who
+
+Every account reaching `company.reminders.role` (`ROLE_ADMIN` by default) through
+`security.role_hierarchy` - a super-administrator too - read from the application's
+`App\Entity\User`, each at its e-mail address, one e-mail each.
+
+## The e-mail
+
+`@Company/email/deadline_reminder.html.twig`, through Symfony's mailer (a `TemplatedEmail`):
+the subject « Dans 7 jours : Taxe foncière » (`reminder.subject`, the `company` domain), the
+date, the days left, the company's SIREN (« Société du site » for the site's own), whether it
+comes back each year, the notes, a link to the deadline in the back office. It comes from the
+settings page's mail sender (`base.settings.mail`, `base.settings.mail.name`), else
+`MAILER_CONTACT`.

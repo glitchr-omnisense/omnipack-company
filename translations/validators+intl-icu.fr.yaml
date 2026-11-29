@@ -1,0 +1,3 @@
+company:
+  siren:
+    invalid: "Ce n'est pas un SIREN : neuf chiffres dont le dernier est la clé de contrôle."

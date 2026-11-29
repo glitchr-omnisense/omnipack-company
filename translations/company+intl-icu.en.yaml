@@ -1,0 +1,31 @@
+settings:
+  siren: "Company SIREN"
+  siren_help: "The nine digits of the register (with or without spaces): the company's identity is read from the public registers."
+admin:
+  deadline:
+    title: "Deadline"
+    due_on: "Date"
+    yearly: "Every year"
+    siren: "Company (SIREN)"
+    siren_help: "Empty: the site's company. Otherwise the SIREN of the company it concerns."
+    done_for: "Handled for"
+    done_for_help: "The date of the occurrence already handled: no more reminders for it; a yearly deadline moves on to the next year. Clear it to reopen."
+    notes: "Notes"
+    mark_done: "Done"
+    marked_done: "\"{title}\" is handled: no more reminders for this date."
+widget:
+  sub: "{count, plural, =0 {nothing coming} one {the next one} other {the next #}}"
+  left: "{count, plural, =0 {today} one {tomorrow} other {in # days}}"
+  siren: "SIREN {siren}"
+  none: "No deadline coming."
+  add: "Add a deadline"
+  open: "All deadlines"
+reminder:
+  subject: "{left, plural, =0 {Today} one {Tomorrow} other {In # days}}: {title}"
+  eyebrow: "Deadline reminder"
+  left: "{count, plural, =0 {today} one {tomorrow} other {in # days}}"
+  own: "The site's company · SIREN {siren}"
+  company: "Company · SIREN {siren}"
+  yearly: "It comes back every year."
+  open: "Open the deadline"
+  why: "You receive this reminder as an administrator of the site. Mark the deadline \"Done\" to receive no more for this date."

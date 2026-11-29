@@ -1,0 +1,72 @@
+{
+    "name": "omnipack/company",
+    "description": "The site's company for omnibase: its SIREN in the back office settings, its register identity, and the deadlines it must not miss, reminded to the administrators.",
+    "type": "symfony-bundle",
+    "keywords": [
+        "symfony",
+        "company",
+        "siren",
+        "deadlines",
+        "reminders"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Marco Meyer",
+            "email": "marco.meyer@glitchr.io"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "omnibridge/symfony": "^3.1",
+        "omnipack/admin": "^2.1",
+        "omnisense/omnibase": "^7.1",
+        "symfony/cache-contracts": "^3.0",
+        "symfony/config": "^7.0|^8.0",
+        "symfony/console": "^7.0|^8.0",
+        "symfony/dependency-injection": "^7.0|^8.0",
+        "symfony/form": "^7.0|^8.0",
+        "symfony/http-kernel": "^7.0|^8.0",
+        "symfony/mailer": "^7.0|^8.0",
+        "symfony/security-bundle": "^7.0|^8.0",
+        "symfony/validator": "^7.0|^8.0"
+    },
+    "require-dev": {
+        "doctrine/doctrine-bundle": "^2.10|^3.0",
+        "doctrine/orm": "^2.15|^3.0",
+        "omnibridge/doctrine": "^4.0",
+        "omnisense/omnistate": "^1.0.1",
+        "phpunit/phpunit": "^11.0|^12.0",
+        "symfony/framework-bundle": "^7.0|^8.0",
+        "symfony/twig-bundle": "^7.0|^8.0",
+        "twig/twig": "^3.0"
+    },
+    "suggest": {
+        "omnibridge/doctrine": "The persistence on Doctrine's ORM (base.persistence: doctrine): the bundle reads and writes through it",
+        "omnibridge/eloquent": "The persistence on Illuminate's database (base.persistence: eloquent): the bundle reads and writes through it",
+        "omnisense/omnistate": "The company's register identity read from its SIREN - legal name, form, head office, creation date (with omnistate/annuaire-entreprises); without it the SIREN alone"
+    },
+    "autoload": {
+        "psr-4": {
+            "Base\\Company\\": "./src"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Base\\Company\\Tests\\": "./tests"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "omnibridge/composer": true,
+            "php-http/discovery": true
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.x-dev"
+        }
+    },
+    "prefer-stable": true
+}

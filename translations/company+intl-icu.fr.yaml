@@ -1,0 +1,31 @@
+settings:
+  siren: "SIREN de la société"
+  siren_help: "Les neuf chiffres du registre (avec ou sans espaces) : l'identité de la société en est lue dans les registres publics."
+admin:
+  deadline:
+    title: "Échéance"
+    due_on: "Date"
+    yearly: "Chaque année"
+    siren: "Société (SIREN)"
+    siren_help: "Vide : la société du site. Sinon le SIREN de la société concernée."
+    done_for: "Traitée pour le"
+    done_for_help: "La date de l'échéance déjà traitée : plus de rappel pour elle ; une échéance annuelle passe à l'année suivante. Videz pour la rouvrir."
+    notes: "Notes"
+    mark_done: "Traitée"
+    marked_done: "« {title} » est traitée : plus de rappel pour cette date."
+widget:
+  sub: "{count, plural, =0 {rien à venir} one {la prochaine} other {les # prochaines}}"
+  left: "{count, plural, =0 {aujourd'hui} one {demain} other {dans # jours}}"
+  siren: "SIREN {siren}"
+  none: "Aucune échéance à venir."
+  add: "Ajouter une échéance"
+  open: "Toutes les échéances"
+reminder:
+  subject: "{left, plural, =0 {Aujourd'hui} one {Demain} other {Dans # jours}} : {title}"
+  eyebrow: "Rappel d'échéance"
+  left: "{count, plural, =0 {c'est aujourd'hui} one {c'est demain} other {dans # jours}}"
+  own: "Société du site · SIREN {siren}"
+  company: "Société · SIREN {siren}"
+  yearly: "Elle revient chaque année."
+  open: "Ouvrir l'échéance"
+  why: "Vous recevez ce rappel en tant qu'administrateur du site. Marquez l'échéance « Traitée » pour ne plus en recevoir pour cette date."

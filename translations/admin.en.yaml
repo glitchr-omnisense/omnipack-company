@@ -1,0 +1,3 @@
+# The dashboard card's title (MenuItem::block label, the admin domain).
+company_widget:
+  deadlines: "Next deadlines"
