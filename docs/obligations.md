@@ -21,11 +21,32 @@ them, nothing here shows and nothing fails.
 | `company.vat_regime` | `none` (the default), `simplified`, `normal_monthly`, `normal_quarterly` |
 | `company.closing` | the financial year's closing day, `MM-DD`; empty: `12-31` |
 | `company.has_employees`, `company.owns_property` | booleans; empty: no |
-| `company.options.unfurnished_homes_only` | omnistate/france's option: an SCI letting unfurnished homes only is outside the CFE and the CVAE |
-| `company.options.approval_months` | omnistate/france's option, 1 to 12: the statutes' time to approve the accounts; empty: six months, with a condition |
+| `company.options.<key>` | the options of the obligation registers installed, by the register's own key (below) |
 
 The settings page shows these fields beside the SIREN (`CompanySettingsSection`) only when an
 obligation register is installed; the tax regime's help names the legal form the register gives.
+
+### The registers' options
+
+`CompanyObligations::REGISTER_OPTIONS` lists, by register name, the options each reads beyond the
+profile; `offeredOptions()` keeps those of the registers installed (`Omnistate::obligationRegistry($name)`),
+so a field shows only when a register that uses it is there. Every one is optional: left empty, it
+is not given, and the register returns the obligations depending on it with a `condition`.
+
+| Key (`company.options.<key>`) | Field | omnistate/france reads it as |
+|---|---|---|
+| `unfurnished_homes_only` | switch | it only lets unfurnished homes: outside the CFE and the CVAE |
+| `approval_months` | 1 to 12 months | the statutes' time to approve the accounts (an SCI, a SAS with several partners); empty: six, with a condition |
+| `turnover` | amount, € excl. VAT | the **last financial year closed**'s turnover: the CVAE (return above 152,500 €, payment above 500,000 €), an SCI's CFE from 100,000 € of receipts |
+| `corporate_tax` | amount, € | the corporate tax of the **last financial year closed**: no instalment at 3,000 € or less |
+| `vat_last_year` | amount, € | the VAT of the **previous year** (simplified regime): no instalment under 1,000 € |
+| `cfe_last_year` | amount, € | the CFE of the **previous year**: an instalment in June from 3,000 € |
+| `cvae_last_year` | amount, € | the CVAE of the **previous year**: two instalments above 1,500 € |
+| `vat_due_day` | the 15th to the 24th | the day of the month the company's professional account gives for its VAT; empty: the 15th, unconfirmed |
+| `headcount` | whole number | employees: the DSN on the 5th from 50, on the 15th below |
+
+Amounts are typed in euros (two decimals at most) and given as numbers; whole numbers as integers.
+The figures of a year are to be typed again when the next one closes: the bundle does not age them.
 
 `query(?$today)` asks the twelve months from `$today`; `upcoming(?$today)` the obligations, earliest
 first. Each gives `null` when it cannot - no register, no SIREN, no legal form or creation date

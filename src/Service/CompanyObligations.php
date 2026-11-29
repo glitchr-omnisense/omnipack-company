@@ -34,8 +34,25 @@ class CompanyObligations
     /** The register's own options, by their key: company.options.<key>. */
     public const OPTIONS = 'company.options.';
 
-    /** The options the settings page offers (omnistate/france's that change the answer for a property company). */
-    public const OFFERED_OPTIONS = ['unfurnished_homes_only' => 'bool', 'approval_months' => 'int'];
+    /**
+     * The options each obligation register reads beyond the profile - by its name(), each option by the register's
+     * own key: its type (bool, int, number: an amount in euros), and a whole number's bounds. The settings page offers
+     * those of the registers installed (offeredOptions()), stored at company.options.<key>; an option left empty is
+     * not given, and the register says in an obligation's condition what it then assumes.
+     */
+    public const REGISTER_OPTIONS = [
+        'france' => [
+            'unfurnished_homes_only' => ['type' => 'bool'],
+            'approval_months' => ['type' => 'int', 'min' => 1, 'max' => 12],
+            'turnover' => ['type' => 'number'],
+            'corporate_tax' => ['type' => 'number'],
+            'vat_last_year' => ['type' => 'number'],
+            'cfe_last_year' => ['type' => 'number'],
+            'cvae_last_year' => ['type' => 'number'],
+            'vat_due_day' => ['type' => 'int', 'min' => 15, 'max' => 24],
+            'headcount' => ['type' => 'int', 'min' => 0],
+        ],
+    ];
 
     /** How far ahead the obligations are asked. */
     public const AHEAD = '+12 months';
@@ -77,12 +94,16 @@ class CompanyObligations
         }
         $today = ($today ?? new \DateTimeImmutable('today'))->setTime(0, 0);
         $options = [];
-        foreach (self::OFFERED_OPTIONS as $key => $type) {
+        foreach ($this->offeredOptions() as $key => $option) {
             $value = $this->settings->getScalar(self::OPTIONS.$key);
-            if (null === $value || '' === $value) {
+            if (null === $value || '' === $value || (\is_string($value) && !is_numeric($value) && 'bool' !== $option['type'])) {
                 continue;
             }
-            $options[$key] = 'bool' === $type ? self::flag($value) : (int) $value;
+            $options[$key] = match ($option['type']) {
+                'bool' => self::flag($value),
+                'int' => (int) $value,
+                default => (float) $value,
+            };
         }
 
         try {
@@ -121,6 +142,27 @@ class CompanyObligations
 
             return $this->fail($e->getMessage());
         }
+    }
+
+    /**
+     * The options of the obligation registers installed (REGISTER_OPTIONS), by their key; none without omnistate's
+     * obligations.
+     *
+     * @return array<string, array{type: string, min?: int, max?: int}>
+     */
+    public function offeredOptions(): array
+    {
+        if (!$this->isAvailable()) {
+            return [];
+        }
+        $options = [];
+        foreach (self::REGISTER_OPTIONS as $register => $own) {
+            if (null !== $this->omnistate->obligationRegistry($register)) {
+                $options += $own;
+            }
+        }
+
+        return $options;
     }
 
     /** Why the last query() or upcoming() gave nothing; null when it gave something. */

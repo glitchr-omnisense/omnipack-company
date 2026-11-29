@@ -17,9 +17,9 @@ autoloader it finds (its own `vendor/`, the current directory's, the application
 classes of the omnipack/* packages it requires or suggests, read beside the checkout.
 
 ```
-........................................                          40 / 40 (100%)
+.........................................                          41 / 41 (100%)
 
-OK (40 tests, 153 assertions)
+OK (41 tests, 161 assertions)
 ```
 
 ## What each test checks

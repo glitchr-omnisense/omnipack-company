@@ -37,6 +37,17 @@ final class Siren
         return 0 === $sum % 10;
     }
 
+    /**
+     * Its French intra-EU VAT number: FR, the key ((12 + 3 × (SIREN mod 97)) mod 97, two digits), the SIREN
+     * ("732829320" → "FR44732829320"); null for what is not a SIREN.
+     */
+    public static function toVatNumber(?string $siren): ?string
+    {
+        $siren = self::normalize($siren);
+
+        return null === $siren ? null : sprintf('FR%02d%s', (12 + 3 * ((int) $siren % 97)) % 97, $siren);
+    }
+
     /** "552032534" → "552 032 534", as it is printed. */
     public static function format(?string $siren): ?string
     {

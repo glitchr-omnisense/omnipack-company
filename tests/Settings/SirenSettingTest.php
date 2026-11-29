@@ -94,5 +94,7 @@ final class SirenSettingTest extends TestCase
         self::assertTrue(Siren::isValid('732 829 320'));
         self::assertFalse(Siren::isValid('732829321'));
         self::assertSame('732 829 320', Siren::format('732829320'));
+        self::assertSame('FR44732829320', Siren::toVatNumber('732 829 320'), 'Glitch Art\'s, as VIES knows it');
+        self::assertNull(Siren::toVatNumber('9018'));
     }
 }

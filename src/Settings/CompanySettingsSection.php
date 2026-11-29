@@ -9,6 +9,9 @@ use Base\Company\Service\SiteCompany;
 use Base\Field\Type\BooleanType;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Validator\Constraints\PositiveOrZero;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -21,9 +24,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * depends on and the registers do not say (CompanyObligations): the tax
  * regime (empty: the default of the legal form the register gives), the VAT
  * regime, the financial year's closing day, employees, real property, and
- * the register's own options that change the answer for a property company -
- * lets unfurnished homes only, the months its statutes give to approve the
- * accounts. After omnipack/admin's business section (90).
+ * the options of the obligation registers installed, by their own keys
+ * (CompanyObligations::REGISTER_OPTIONS: omnistate/france's lets unfurnished
+ * homes only, the statutes' time to approve the accounts, last year's
+ * turnover, corporate tax, VAT, CFE and CVAE, the VAT day, the headcount).
+ * After omnipack/admin's business section (90).
  */
 #[AsTaggedItem(priority: 80)]
 final class CompanySettingsSection implements SettingsSectionInterface
@@ -78,22 +83,42 @@ final class CompanySettingsSection implements SettingsSectionInterface
             CompanyObligations::CLOSING => $choice($this->days(), $this->trans('closing.default')) + ['label' => $this->trans('closing'), 'help' => $this->trans('closing_help')],
             CompanyObligations::HAS_EMPLOYEES => ['form_type' => BooleanType::class, 'required' => false, 'label' => $this->trans('has_employees')],
             CompanyObligations::OWNS_PROPERTY => ['form_type' => BooleanType::class, 'required' => false, 'label' => $this->trans('owns_property')],
-            CompanyObligations::OPTIONS.'unfurnished_homes_only' => ['form_type' => BooleanType::class, 'required' => false, 'label' => $this->trans('unfurnished_homes_only'), 'help' => $this->trans('unfurnished_homes_only_help')],
-            CompanyObligations::OPTIONS.'approval_months' => $choice($this->months(), $this->trans('approval_months.unknown'))
-                + ['label' => $this->trans('approval_months'), 'help' => $this->trans('approval_months_help')],
-        ];
+        ] + $this->options($choice);
     }
 
-    /** @return array<string, string> "6 mois après la clôture" => "6", from 1 to 12 */
-    private function months(): array
+    /**
+     * The fields of the options the registers installed read (CompanyObligations::offeredOptions()), by the register's
+     * own key: a switch, a choice for a whole number between bounds, a whole number, an amount in euros. Labels and
+     * helps settings.option.<key>, settings.option.<key>_help (the help says which year a figure is of).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function options(\Closure $choice): array
     {
-        $months = [];
-        foreach (range(1, 12) as $m) {
-            $label = $this->trans('approval_months.n', ['count' => $m]);
-            $months[isset($months[$label]) ? $label.' ('.$m.')' : $label] = (string) $m;
+        $fields = [];
+        foreach ($this->obligations->offeredOptions() as $key => $option) {
+            $base = ['required' => false, 'label' => $this->trans('option.'.$key), 'help' => $this->trans('option.'.$key.'_help')];
+            $fields[CompanyObligations::OPTIONS.$key] = match (true) {
+                'bool' === $option['type'] => ['form_type' => BooleanType::class] + $base,
+                'int' === $option['type'] && isset($option['min'], $option['max']) => $base + $choice($this->range($key, $option['min'], $option['max']), $this->trans('option.'.$key.'.unset')),
+                'int' === $option['type'] => ['form_type' => IntegerType::class, 'attr' => ['min' => $option['min'] ?? null], 'constraints' => [new PositiveOrZero()]] + $base,
+                default => ['form_type' => NumberType::class, 'scale' => 2, 'html5' => true, 'attr' => ['min' => 0, 'step' => '0.01'], 'constraints' => [new PositiveOrZero()]] + $base,
+            };
         }
 
-        return $months;
+        return $fields;
+    }
+
+    /** @return array<string, string> "6 mois après la clôture" => "6": each whole number of an option's bounds, labelled settings.option.<key>.choice */
+    private function range(string $key, int $min, int $max): array
+    {
+        $choices = [];
+        foreach (range($min, $max) as $n) {
+            $label = $this->trans('option.'.$key.'.choice', ['count' => $n]);
+            $choices[isset($choices[$label]) ? $label.' ('.$n.')' : $label] = (string) $n;
+        }
+
+        return $choices;
     }
 
     /** @return array<string, string> "31 décembre" => "12-31", every day of a year (29 February: the last day of February) */

@@ -62,4 +62,4 @@ omnipack/estate's associates' page shows `of($organisation->getSiren(), 6)`.
 
 `Base\Company\Siren`, static: `normalize()` (the nine digits, separators taken out, or null),
 `isValid()` (nine digits and the Luhn key; La Poste's 356 000 000 accepted), `format()`
-(`552 032 534`).
+(`552 032 534`), `toVatNumber()` (`FR44732829320`: FR, the key, the SIREN).

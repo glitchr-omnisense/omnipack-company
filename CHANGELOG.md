@@ -26,5 +26,11 @@ omnipack/company: the site's company and its deadlines, on omnisense/omnibase 7.
   list (`syncObligations`). A computed row keeps `office`, `form`, `legalBasis`, `sourceUrl`, `onlineDueOn`,
   `confirmed`, `condition` (column `conditionText`), its title and date read-only; the list, the card and the
   reminder e-mail show them. French titles for omnistate/france's codes (`obligation.<code>`).
+- The registers' options on the settings page, by the register's own keys and only for the registers installed
+  (`CompanyObligations::REGISTER_OPTIONS`, `offeredOptions()`): omnistate/france's `turnover`, `corporate_tax`,
+  `vat_last_year`, `cfe_last_year`, `cvae_last_year` (amounts in euros, the year each is of in its help),
+  `vat_due_day` (15-24), `headcount`, beside `unfurnished_homes_only` and `approval_months`
+  (`company.options.<key>`; translations `settings.option.<key>`).
+- `Siren::toVatNumber()`: the French intra-EU VAT number of a SIREN.
 - The back office: `DeadlineCrudController` (`/admin/deadlines`, open to `ROLE_ADMIN`, its **Done** action), the
   dashboard card `company_deadlines`.

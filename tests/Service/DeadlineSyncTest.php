@@ -167,14 +167,31 @@ final class DeadlineSyncTest extends TestCase
 
     public function testTheSettingsMakeTheQuery(): void
     {
-        $this->settings += ['company.tax_regime' => 'corporate_tax', 'company.vat_regime' => 'normal_quarterly', 'company.closing' => '06-30', 'company.has_employees' => '1', 'company.options.approval_months' => '9'];
+        $this->settings += ['company.tax_regime' => 'corporate_tax', 'company.vat_regime' => 'normal_quarterly', 'company.closing' => '06-30', 'company.has_employees' => '1', 'company.options.approval_months' => '9',
+            'company.options.turnover' => 180000.5, 'company.options.corporate_tax' => '2500', 'company.options.vat_due_day' => '19', 'company.options.headcount' => 3, 'company.options.cvae_last_year' => ''];
         $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
 
         self::assertSame(TaxRegime::CORPORATE_TAX, $this->asked?->taxRegime);
         self::assertSame('normal_quarterly', $this->asked->vatRegime->value);
         self::assertSame('06-30', $this->asked->closing);
         self::assertTrue($this->asked->hasEmployees);
-        self::assertSame(['unfurnished_homes_only' => true, 'approval_months' => 9], $this->asked->options);
+        self::assertSame(['unfurnished_homes_only' => true, 'approval_months' => 9, 'turnover' => 180000.5, 'corporate_tax' => 2500.0, 'vat_due_day' => 19, 'headcount' => 3], $this->asked->options, 'amounts as numbers, whole numbers as integers, the empty ones left out');
+    }
+
+    public function testARegisterOffersOnlyItsOwnOptions(): void
+    {
+        $other = new class implements ObligationRegistryInterface {
+            public function name(): string { return 'elsewhere'; }
+            public function countries(): array { return ['XX']; }
+            public function supports(ObligationQuery $query): bool { return false; }
+            public function obligations(ObligationQuery $query): array { return []; }
+        };
+        $settings = new ReadSettings(fn (string $path) => $this->settings[$path] ?? null);
+        $obligations = new CompanyObligations($this->company, $settings, new Omnistate(obligations: [$other]));
+
+        self::assertTrue($obligations->isAvailable());
+        self::assertSame([], $obligations->offeredOptions(), 'no "france" register: none of its options');
+        self::assertArrayHasKey('turnover', $this->obligations->offeredOptions());
     }
 
     public function testTheSettingsPageAsksWhatTheCalendarDependsOn(): void
@@ -182,7 +199,12 @@ final class DeadlineSyncTest extends TestCase
         $fields = (new \Base\Company\Settings\CompanySettingsSection(new \Symfony\Component\Translation\IdentityTranslator(), $this->company, $this->obligations))->getFields();
 
         self::assertSame(['company.siren', 'company.tax_regime', 'company.vat_regime', 'company.closing', 'company.has_employees', 'company.owns_property',
-            'company.options.unfurnished_homes_only', 'company.options.approval_months'], array_keys($fields));
+            'company.options.unfurnished_homes_only', 'company.options.approval_months', 'company.options.turnover', 'company.options.corporate_tax',
+            'company.options.vat_last_year', 'company.options.cfe_last_year', 'company.options.cvae_last_year', 'company.options.vat_due_day',
+            'company.options.headcount'], array_keys($fields), 'the "france" register\'s options, by its own keys');
+        self::assertSame(\Symfony\Component\Form\Extension\Core\Type\NumberType::class, $fields['company.options.turnover']['form_type'], 'an amount in euros');
+        self::assertSame(array_map('strval', range(15, 24)), array_values($fields['company.options.vat_due_day']['choices']));
+        self::assertSame(\Symfony\Component\Form\Extension\Core\Type\IntegerType::class, $fields['company.options.headcount']['form_type']);
         self::assertSame(['income_tax', 'corporate_tax'], array_values($fields['company.tax_regime']['choices']));
         self::assertContains('12-31', $fields['company.closing']['choices']);
         self::assertCount(366, $fields['company.closing']['choices']);
