@@ -15,6 +15,8 @@ final readonly class CompanyIdentity
         /** The head office's address on one line, as the register writes it. */
         public ?string $headOffice = null,
         public ?\DateTimeImmutable $createdOn = null,
+        /** The legal form's code as the register gives it (France: INSEE's legal category, "6540" for an SCI). */
+        public ?string $legalFormCode = null,
     ) {
     }
 }

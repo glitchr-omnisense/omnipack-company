@@ -12,7 +12,8 @@ What `composer.json` requires: PHP 8.2 or later, `omnisense/omnibase` 7.1 or lat
 `config`, `console`, `dependency-injection`, `form`, `http-kernel`, `mailer`, `security-bundle` and
 `validator` 7 or 8. The persistence is the site's (`omnibridge/doctrine` or `omnibridge/eloquent`).
 
-Suggested: `omnisense/omnistate` with a register of French companies
+Suggested: `omnisense/omnistate` 1.1 with `omnistate/france` for the legal and tax obligations
+([Legal and tax obligations](obligations.md)), and with a register of French companies
 (`omnistate/annuaire-entreprises`), for the company's identity from its SIREN. The bundle
 requires no provider: without omnistate, `SiteCompany` gives the SIREN alone.
 
@@ -59,6 +60,14 @@ bin/console doctrine:migrations:migrate
 | `doneFor` | date, nullable |
 | `remindedFor` | date, nullable |
 | `remindedDays` | smallint, nullable |
+| `obligationKey` | varchar(190), nullable, unique |
+| `office` | varchar(190), nullable |
+| `form` | varchar(64), nullable |
+| `legalBasis` | text, nullable |
+| `sourceUrl` | varchar(255), nullable |
+| `onlineDueOn` | date, nullable |
+| `confirmed` | boolean (existing rows: true) |
+| `conditionText` | text, nullable |
 
 A site on omnibridge/eloquent makes it with `omnibridge:schema:update --force`.
 

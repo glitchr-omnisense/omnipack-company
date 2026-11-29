@@ -16,7 +16,7 @@ The field « SIREN de la société » (`company.siren`), from `CompanySettingsSe
 
 | CRUD | Slug | Actions of its own |
 |---|---|---|
-| `Base\Company\Controller\Admin\Crud\DeadlineCrudController` | `deadlines` | **Traitée** (`markDone`, `POST /admin/deadlines/{entityId}/done`): the next occurrence marked done |
+| `Base\Company\Controller\Admin\Crud\DeadlineCrudController` | `deadlines` | **Traitée** (`markDone`, `POST /admin/deadlines/{entityId}/done`): the next occurrence marked done; **Calculer les obligations** (`syncObligations`, `POST /admin/deadlines/sync`, with an obligation register): the computed obligations written again |
 
 Open to `ROLE_ADMIN` (`#[OpenToAdmins(actions: ['markDone'])]`), not only the
 super-administrator. Fields: the title and the date (required), every year, the company's SIREN

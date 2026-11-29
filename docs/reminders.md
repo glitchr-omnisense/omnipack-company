@@ -16,6 +16,9 @@ bin/console company:deadlines:remind --date=2026-12-14  # as if it were that day
 It is meant for a daily cron (no Symfony Scheduler). `Base\Company\Service\DeadlineReminders`
 does the work; `remind(?$today, bool $send = true)` returns what was due.
 
+Before reminding, it synchronises the computed obligations ([Legal and tax obligations](obligations.md)),
+unless `--no-sync` or `--dry-run`.
+
 ## When
 
 For each deadline, its next occurrence and the days left to it. The steps are

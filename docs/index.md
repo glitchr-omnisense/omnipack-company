@@ -21,8 +21,10 @@ What it gives a site:
 - **The back office**: the deadlines' screen (`/admin/deadlines`) and the dashboard card
   `company_deadlines`.
 
-The legal and tax deadlines a company has by law (computed from its country, its form, its
-fiscal year) are not this bundle's: it holds the dates typed by hand.
+- **Legal and tax obligations** (with omnisense/omnistate 1.1 and `omnistate/france`): the
+  company's calendar computed from its profile - the legal form and creation date the registers
+  give, the tax and VAT regimes, the closing day... typed on the settings page - and written as
+  deadlines (`company:deadlines:sync`), reminded like the others.
 
 ## How this manual is organised
 
@@ -30,6 +32,7 @@ fiscal year) are not this bundle's: it holds the dates typed by hand.
   dashboard.
 - [Deadlines](concepts.md): the entity, its next date, done and reminded, the queries.
 - [The site's company](usage-company.md): the SIREN setting, `SiteCompany`, the registers.
+- [Legal and tax obligations](obligations.md): the profile, the sync, the computed rows.
 - [Reminders](reminders.md): the command, who receives what and when, the e-mail.
 - [The back office](back-office.md): the settings field, the screen and its action, the card.
 - [Configuration reference](configuration.md): `company:`, the parameters, the services.

@@ -1,0 +1,307 @@
+<?php
+
+namespace Base\Company\Tests\Service;
+
+use Base\Company\Entity\Deadline;
+use Base\Company\Service\CompanyObligations;
+use Base\Company\Service\DeadlineReminders;
+use Base\Company\Service\DeadlineSync;
+use Base\Company\Service\SiteCompany;
+use Base\Company\Tests\InMemoryPersistence;
+use Base\Database\Repository\Entities;
+use Base\Service\ReadSettings;
+use Omnistate\Model\Company;
+use Omnistate\Model\CompanyStatus;
+use Omnistate\Model\LegalForm;
+use Omnistate\Model\Obligation;
+use Omnistate\Model\ObligationKind;
+use Omnistate\Model\ObligationQuery;
+use Omnistate\Model\Period;
+use Omnistate\Model\TaxRegime;
+use Omnistate\Omnistate;
+use Omnistate\Registry\CompanyRegistryInterface;
+use Omnistate\Registry\ObligationRegistryInterface;
+use PHPUnit\Framework\TestCase;
+use Symfony\Bridge\Twig\Extension\TranslationExtension;
+use Symfony\Bridge\Twig\Mime\BodyRenderer;
+use Symfony\Bridge\Twig\Mime\TemplatedEmail;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\RawMessage;
+use Symfony\Component\Security\Core\Role\RoleHierarchy;
+use Symfony\Component\Translation\Formatter\MessageFormatter;
+use Symfony\Component\Translation\Loader\YamlFileLoader;
+use Symfony\Component\Translation\Translator;
+use Twig\Environment;
+use Twig\Extra\Intl\IntlExtension;
+use Twig\Loader\FilesystemLoader;
+
+/**
+ * The company's computed obligations as deadlines, with a fake obligation register in place of
+ * omnistate/france: written once - a second sync adds nothing -, a date the register corrects moving the row
+ * with its done and reminded state, an obligation gone removed unless done or past, the hand-typed rows untouched,
+ * the settings making the query; and the reminder telling the office, the form, the date online, an unconfirmed
+ * date, the condition and the official page.
+ */
+final class DeadlineSyncTest extends TestCase
+{
+    /** @var array<class-string, list<object>> */
+    private array $records = [];
+    /** @var list<Obligation> what the fake register answers */
+    private array $answer = [];
+    private ?ObligationQuery $asked = null;
+    /** @var array<string, mixed> */
+    private array $settings = [];
+    private InMemoryPersistence $persistence;
+    private DeadlineSync $sync;
+    private SiteCompany $company;
+    private CompanyObligations $obligations;
+
+    protected function setUp(): void
+    {
+        if (!interface_exists(ObligationRegistryInterface::class)) {
+            self::markTestSkipped('Needs omnisense/omnistate 1.1 (its obligation registers).');
+        }
+        $this->settings = ['company.siren' => '552032534', 'company.owns_property' => true, 'company.options.unfurnished_homes_only' => true];
+        $id = 0;
+        $this->persistence = new InMemoryPersistence($this->records, static function (object $entity) use (&$id): void {
+            if ($entity instanceof Deadline && null === $entity->getId()) {
+                (new \ReflectionProperty(Deadline::class, 'id'))->setValue($entity, ++$id);
+            }
+        });
+        $settings = new ReadSettings(fn (string $path) => $this->settings[$path] ?? null);
+        $omnistate = new Omnistate(companies: [$this->companies()], obligations: [$this->register()]);
+        $this->company = new SiteCompany($settings, new ArrayAdapter(), $omnistate);
+        $this->obligations = new CompanyObligations($this->company, $settings, $omnistate);
+        $this->sync = new DeadlineSync($this->obligations, $this->company, $this->persistence, $this->persistence);
+    }
+
+    public function testTheObligationsAreWrittenOnce(): void
+    {
+        $this->answer = [self::obligation('fr.2072', '2027-05-04', online: '2027-05-19'), self::obligation('fr.property-tax', '2027-10-15', period: Period::year(2027))];
+        $hand = new Deadline('Assurance', new \DateTimeImmutable('2027-01-15'));
+        $this->persistence->persist($hand);
+
+        $report = $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+
+        self::assertSame([2, 0, 0, 0], [$report->added, $report->updated, $report->removed, $report->unchanged]);
+        $computed = $this->computed();
+        self::assertCount(2, $computed);
+        $return = $computed['france|fr.2072|2026'];
+        self::assertSame('2027-05-04', $return->getDueOn()->format('Y-m-d'));
+        self::assertSame('2027-05-19', $return->getOnlineDueOn()?->format('Y-m-d'));
+        self::assertFalse($return->isYearly(), 'each year its own row');
+        self::assertSame('552032534', $return->getSiren());
+        self::assertSame('Service des impôts des entreprises (DGFiP)', $return->getOffice());
+        self::assertSame('2072-S-SD', $return->getForm());
+        self::assertSame('https://www.impots.gouv.fr/', $return->getSourceUrl());
+
+        self::assertSame('6540', $this->asked?->legalForm->code, 'the register\'s legal form');
+        self::assertSame('2025-02-14', $this->asked->createdOn->format('Y-m-d'));
+        self::assertNull($this->asked->taxRegime, 'empty: the legal form\'s default');
+        self::assertTrue($this->asked->ownsProperty);
+        self::assertSame(['unfurnished_homes_only' => true], $this->asked->options);
+        self::assertSame('12-31', $this->asked->closing);
+        self::assertSame('2027-11-29', $this->asked->to()->format('Y-m-d'), 'twelve months ahead');
+
+        $report = $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+        self::assertSame([0, 0, 0, 2], [$report->added, $report->updated, $report->removed, $report->unchanged], 'run again: nothing more');
+        self::assertCount(3, $this->records[Deadline::class]);
+        self::assertSame('Assurance', $hand->getTitle());
+    }
+
+    public function testACorrectedDateMovesTheRowAndItsState(): void
+    {
+        $this->answer = [self::obligation('fr.2072', '2027-05-04')];
+        $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+        $row = $this->computed()['france|fr.2072|2026'];
+        $row->remind(new \DateTimeImmutable('2027-05-04'), 7);
+        $row->markDone(new \DateTimeImmutable('2026-11-29'));
+        $row->setNotes('Envoyée par le cabinet');
+
+        $this->answer = [self::obligation('fr.2072', '2027-05-18', confirmed: false)]; // a newer register: the date fixed later
+        $report = $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+
+        self::assertSame(1, $report->updated);
+        self::assertCount(1, $this->records[Deadline::class], 'the same row');
+        self::assertSame('2027-05-18', $row->getDueOn()->format('Y-m-d'));
+        self::assertSame('2027-05-18', $row->getDoneFor()?->format('Y-m-d'), 'still done');
+        self::assertTrue($row->isDone(new \DateTimeImmutable('2026-11-29')));
+        self::assertSame('2027-05-18', $row->getRemindedFor()?->format('Y-m-d'));
+        self::assertSame(7, $row->getRemindedDays());
+        self::assertFalse($row->isConfirmed());
+        self::assertSame('Envoyée par le cabinet', $row->getNotes(), 'the notes are the administrator\'s');
+    }
+
+    public function testAnObligationGoneIsRemovedUnlessDoneOrPast(): void
+    {
+        $this->answer = [
+            self::obligation('fr.cfe', '2027-12-15', period: Period::year(2027)),
+            self::obligation('fr.2072', '2027-05-04'),
+            self::obligation('fr.property-tax', '2026-10-15', period: Period::year(2026)),
+        ];
+        $this->sync->sync(new \DateTimeImmutable('2026-10-01'));
+        $rows = $this->computed();
+        $rows['france|fr.2072|2026']->markDone(new \DateTimeImmutable('2026-10-01'));
+
+        $this->answer = []; // the profile changed (unfurnished homes only): nothing owed any more
+        $report = $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+
+        self::assertSame(1, $report->removed);
+        self::assertSame(['france|fr.2072|2026', 'france|fr.property-tax|2026'], array_keys($this->computed()), 'the CFE removed; the one done and the past one kept');
+    }
+
+    public function testNothingIsTouchedWhenNothingCanBeComputed(): void
+    {
+        $this->answer = [self::obligation('fr.2072', '2027-05-04')];
+        $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+
+        $this->settings['company.siren'] = null;
+        $report = $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+
+        self::assertTrue($report->isSkipped());
+        self::assertSame('no SIREN on the settings page', $report->skipped);
+        self::assertCount(1, $this->computed(), 'kept');
+    }
+
+    public function testTheSettingsMakeTheQuery(): void
+    {
+        $this->settings += ['company.tax_regime' => 'corporate_tax', 'company.vat_regime' => 'normal_quarterly', 'company.closing' => '06-30', 'company.has_employees' => '1', 'company.options.approval_months' => '9'];
+        $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+
+        self::assertSame(TaxRegime::CORPORATE_TAX, $this->asked?->taxRegime);
+        self::assertSame('normal_quarterly', $this->asked->vatRegime->value);
+        self::assertSame('06-30', $this->asked->closing);
+        self::assertTrue($this->asked->hasEmployees);
+        self::assertSame(['unfurnished_homes_only' => true, 'approval_months' => 9], $this->asked->options);
+    }
+
+    public function testTheSettingsPageAsksWhatTheCalendarDependsOn(): void
+    {
+        $fields = (new \Base\Company\Settings\CompanySettingsSection(new \Symfony\Component\Translation\IdentityTranslator(), $this->company, $this->obligations))->getFields();
+
+        self::assertSame(['company.siren', 'company.tax_regime', 'company.vat_regime', 'company.closing', 'company.has_employees', 'company.owns_property',
+            'company.options.unfurnished_homes_only', 'company.options.approval_months'], array_keys($fields));
+        self::assertSame(['income_tax', 'corporate_tax'], array_values($fields['company.tax_regime']['choices']));
+        self::assertContains('12-31', $fields['company.closing']['choices']);
+        self::assertCount(366, $fields['company.closing']['choices']);
+        self::assertSame(array_map('strval', range(1, 12)), array_values($fields['company.options.approval_months']['choices']));
+    }
+
+    public function testTheReminderTellsWhatToDoAndWhere(): void
+    {
+        if (!class_exists(IntlExtension::class) || !class_exists(Environment::class)) {
+            self::markTestSkipped('Needs twig/intl-extra.');
+        }
+        $translator = new Translator('fr');
+        $translator->addLoader('yaml', new YamlFileLoader());
+        $translator->addResource('yaml', __DIR__.'/../../translations/company+intl-icu.fr.yaml', 'fr', 'company+intl-icu');
+        $this->answer = [self::obligation('fr.accounts.approval', '2027-06-30', confirmed: false, condition: 'The statutes set the deadline.', form: null)];
+        (new DeadlineSync($this->obligations, $this->company, $this->persistence, $this->persistence, $translator))->sync(new \DateTimeImmutable('2026-11-29'));
+        $sent = [];
+        $mailer = new class($sent) implements MailerInterface {
+            public function __construct(private array &$sent)
+            {
+            }
+
+            public function send(RawMessage $message, ?Envelope $envelope = null): void
+            {
+                $this->sent[] = $message;
+            }
+        };
+        $users = new class implements Entities {
+            public function find($id): ?object { return null; }
+            public function findAll(): array { return $this->findBy([]); }
+            public function findBy(array $criteria, ?array $orderBy = null, $limit = null, $offset = null): array
+            {
+                return [new class { public function getRoles(): array { return ['ROLE_ADMIN']; } public function getEmail(): string { return 'gestion@example.test'; } }];
+            }
+            public function findOneBy(array $criteria, ?array $orderBy = null): ?object { return null; }
+            public function count(array $criteria = []): int { return 1; }
+            public function persist($entity, bool $flush = false): void {}
+            public function remove($entity, bool $flush = false): void {}
+            public function flush(bool $autoclear = false) {}
+            public function clear(): void {}
+        };
+        $records = &$this->records;
+        $persistence = new InMemoryPersistence($records, null, ['App\\Entity\\User' => $users]);
+        $reminders = new DeadlineReminders($persistence, $persistence, $mailer, $translator, new RoleHierarchy([]), $this->company, [30, 7, 1]);
+
+        $reminders->remind(new \DateTimeImmutable('2027-06-23'));
+
+        self::assertCount(1, $sent);
+        $email = $sent[0];
+        self::assertInstanceOf(TemplatedEmail::class, $email);
+        $twig = new Environment($loader = new FilesystemLoader());
+        $loader->addPath(__DIR__.'/../../templates', 'Company');
+        $twig->addExtension(new TranslationExtension($translator));
+        $twig->addExtension(new IntlExtension());
+        (new BodyRenderer($twig))->render($email);
+        $html = html_entity_decode((string) $email->getHtmlBody(), \ENT_QUOTES);
+
+        self::assertSame('Dans 7 jours : Approbation des comptes de l\'exercice 2026', $email->getSubject(), 'the obligation in the site\'s language');
+        self::assertStringContainsString('Auprès de : Service des impôts des entreprises (DGFiP)', $html);
+        self::assertStringContainsString('Date usuelle, à confirmer', $html);
+        self::assertStringContainsString('Sous condition : The statutes set the deadline.', $html);
+        self::assertStringContainsString('href="https://www.impots.gouv.fr/"', $html);
+        self::assertStringContainsString('Textes : CGI', $html);
+    }
+
+    /** @return array<string, Deadline> the computed rows by their key */
+    private function computed(): array
+    {
+        $rows = [];
+        foreach ($this->records[Deadline::class] ?? [] as $deadline) {
+            if ($deadline->isComputed()) {
+                $rows[$deadline->getObligationKey()] = $deadline;
+            }
+        }
+        ksort($rows);
+
+        return $rows;
+    }
+
+    private static function obligation(string $code, string $due, ?string $online = null, ?Period $period = null, bool $confirmed = true, ?string $condition = null, ?string $form = '2072-S-SD'): Obligation
+    {
+        return new Obligation(
+            $code, 'Obligation '.$code, 'Service des impôts des entreprises (DGFiP)', new \DateTimeImmutable($due), 'CGI, art. 1', $period ?? Period::year(2026),
+            ObligationKind::DECLARATION, 'france', 'https://www.impots.gouv.fr/', $confirmed, null === $online ? null : new \DateTimeImmutable($online), $form, $condition,
+        );
+    }
+
+    private function register(): ObligationRegistryInterface
+    {
+        return new class($this) implements ObligationRegistryInterface {
+            public function __construct(private readonly DeadlineSyncTest $test)
+            {
+            }
+
+            public function name(): string { return 'france'; }
+            public function countries(): array { return ['FR']; }
+            public function supports(ObligationQuery $query): bool { return '6540' === $query->legalForm->code; }
+            public function obligations(ObligationQuery $query): array { return $this->test->answer($query); }
+        };
+    }
+
+    /** @internal the fake register's answer, the query kept */
+    public function answer(ObligationQuery $query): array
+    {
+        $this->asked = $query;
+
+        return $this->answer;
+    }
+
+    private function companies(): CompanyRegistryInterface
+    {
+        return new class implements CompanyRegistryInterface {
+            public function name(): string { return 'fake'; }
+            public function supports(string $identifier): bool { return true; }
+            public function search(string $query, int $limit = 10): array { return []; }
+            public function company(string $identifier): ?Company
+            {
+                return new Company($identifier, 'SCI DES TILLEULS', CompanyStatus::ACTIVE, 'FR', 'fake', legalForm: new LegalForm('6540', 'Société civile immobilière'), createdOn: new \DateTimeImmutable('2025-02-14'));
+            }
+        };
+    }
+}

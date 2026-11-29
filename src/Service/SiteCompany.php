@@ -60,7 +60,7 @@ class SiteCompany
             return null;
         }
 
-        return $this->cache->get('company.identity.'.$siren, function (ItemInterface $item) use ($siren): ?CompanyIdentity {
+        return $this->cache->get('company.identity.v2.'.$siren, function (ItemInterface $item) use ($siren): ?CompanyIdentity {
             $item->expiresAfter(self::KEPT);
             try {
                 $company = $this->omnistate->company($siren);
@@ -82,6 +82,7 @@ class SiteCompany
                 legalForm: $company->legalForm?->label,
                 headOffice: null !== $address && '' !== (string) $address ? (string) $address : null,
                 createdOn: $company->createdOn,
+                legalFormCode: $company->legalForm?->code,
             );
         });
     }

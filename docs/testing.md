@@ -17,9 +17,9 @@ autoloader it finds (its own `vendor/`, the current directory's, the application
 classes of the omnipack/* packages it requires or suggests, read beside the checkout.
 
 ```
-.................................                                 33 / 33 (100%)
+........................................                          40 / 40 (100%)
 
-OK (33 tests, 102 assertions)
+OK (40 tests, 153 assertions)
 ```
 
 ## What each test checks
@@ -42,6 +42,14 @@ OK (33 tests, 102 assertions)
   the same day, nothing; between two steps, nothing; 7 days before, again; a day missed caught
   up by one e-mail; nothing for an occurrence marked done; a yearly one reminded again the next
   year; a dry run sends and remembers nothing.
+- `tests/Service/DeadlineSyncTest.php` (with omnisense/omnistate 1.1) - a fake obligation register
+  in place of omnistate/france: the obligations written once, a second sync adding nothing, the
+  hand-typed row untouched, the query made of the register's legal form and creation date and the
+  settings (an empty tax regime the form's default, the options, twelve months ahead); a corrected
+  date moving the row with its done and reminded state and its notes; an obligation gone removed
+  unless done or past; nothing touched when nothing can be computed; the settings page asking
+  what the calendar depends on; the reminder in French with the office, an unconfirmed date, the
+  condition, the legal basis and the source.
 - `tests/Controller/CrudRequiredFieldsTest.php` - on omnipack/admin's `CrudFieldsTestCase`:
   the title and the date required, the SIREN, the date handled and the notes optional.
 

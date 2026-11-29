@@ -42,6 +42,7 @@ Every key is optional; the file can be left out.
 | Path | Written by | Read by |
 |---|---|---|
 | `company.siren` | the settings page | `SiteCompany::siren()` |
+| `company.tax_regime`, `company.vat_regime`, `company.closing`, `company.has_employees`, `company.owns_property`, `company.options.unfurnished_homes_only`, `company.options.approval_months` | the settings page (with an obligation register) | `CompanyObligations` ([Legal and tax obligations](obligations.md)) |
 
 ## Services
 
@@ -55,6 +56,9 @@ and `Settings/` too.
 | `Base\Company\Service\SiteCompany` | the SIREN, the register identity |
 | `Base\Company\Service\Deadlines` | the deadlines in the order they come |
 | `Base\Company\Service\DeadlineReminders` | the reminders (`$days`, `$role` from the parameters) |
+| `Base\Company\Service\CompanyObligations` | the profile and the computed obligations (omnistate) |
+| `Base\Company\Service\DeadlineSync` | the obligations written as deadlines |
+| `Base\Company\Command\DeadlinesSyncCommand` | `company:deadlines:sync` |
 | `Base\Company\Command\DeadlinesRemindCommand` | `company:deadlines:remind` |
 | `Base\Company\Form\SirenType` | the SIREN field |
 | `Base\Company\Settings\CompanySettingsSection` | the settings page's field |

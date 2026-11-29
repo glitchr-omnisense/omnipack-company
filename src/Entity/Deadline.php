@@ -11,6 +11,14 @@ use Base\Mapping as ORM;
  * It concerns the site's own company (no SIREN) or, where a site holds
  * several, the one whose SIREN it carries.
  *
+ * Or computed: an obligation of the company's legal and tax calendar,
+ * given by omnisense/omnistate's obligation registers from the company's
+ * profile and written here by the sync (company:deadlines:sync) under its
+ * key ($obligationKey) - never yearly, its title and date the register's,
+ * with what the administrator needs to act on it: the office it is owed
+ * to, the form, the legal basis, the official page, the later date online,
+ * whether the date is confirmed, what it depends on.
+ *
  * Its reminders (company:deadlines:remind) remember the occurrence they
  * last wrote about and how many days before it, so that one goes out once
  * per step; an occurrence marked done is reminded no more - a yearly
@@ -52,6 +60,38 @@ class Deadline
     #[ORM\Column(type: 'smallint', nullable: true)]
     private ?int $remindedDays = null;
 
+    /** The register's key of a computed deadline: "<register>|<code>|<period>" ("france|fr.2072|2026"); null: typed by hand. */
+    #[ORM\Column(length: 190, unique: true, nullable: true)]
+    private ?string $obligationKey = null;
+
+    /** Who it is owed to: "Service des impôts des entreprises (DGFiP)". */
+    #[ORM\Column(length: 190, nullable: true)]
+    private ?string $office = null;
+
+    /** The form's number: "2072-S-SD". */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $form = null;
+
+    /** The texts it rests on. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $legalBasis = null;
+
+    /** The official page the rule and the date were checked on. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $sourceUrl = null;
+
+    /** The later date granted when filing online, when one is. */
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $onlineDueOn = null;
+
+    /** false: the usual date, not yet confirmed for that year (or the company's own day). */
+    #[ORM\Column]
+    private bool $confirmed = true;
+
+    /** What it depends on that the company's profile did not tell; null: it applies as it is. */
+    #[ORM\Column(name: 'conditionText', type: 'text', nullable: true)]
+    private ?string $condition = null;
+
     public function __construct(string $title = '', ?\DateTimeImmutable $dueOn = null, ?string $siren = null)
     {
         $this->title = $title;
@@ -84,6 +124,47 @@ class Deadline
     public function setDoneFor(?\DateTimeImmutable $occurrence): self { $this->doneFor = null === $occurrence ? null : self::day($occurrence); return $this; }
     public function getRemindedFor(): ?\DateTimeImmutable { return $this->remindedFor; }
     public function getRemindedDays(): ?int { return $this->remindedDays; }
+    public function getObligationKey(): ?string { return $this->obligationKey; }
+    public function setObligationKey(?string $key): self { $this->obligationKey = $key; return $this; }
+    /** Computed from the company's profile (company:deadlines:sync), not typed by hand. */
+    public function isComputed(): bool { return null !== $this->obligationKey; }
+    public function getOffice(): ?string { return $this->office; }
+    public function setOffice(?string $office): self { $this->office = $office; return $this; }
+    public function getForm(): ?string { return $this->form; }
+    public function setForm(?string $form): self { $this->form = $form; return $this; }
+    public function getLegalBasis(): ?string { return $this->legalBasis; }
+    public function setLegalBasis(?string $legalBasis): self { $this->legalBasis = $legalBasis; return $this; }
+    public function getSourceUrl(): ?string { return $this->sourceUrl; }
+    public function setSourceUrl(?string $url): self { $this->sourceUrl = $url; return $this; }
+    public function getOnlineDueOn(): ?\DateTimeImmutable { return $this->onlineDueOn; }
+    public function setOnlineDueOn(?\DateTimeImmutable $on): self { $this->onlineDueOn = null === $on ? null : self::day($on); return $this; }
+    public function isConfirmed(): bool { return $this->confirmed; }
+    public function setConfirmed(bool $confirmed): self { $this->confirmed = $confirmed; return $this; }
+    public function getCondition(): ?string { return $this->condition; }
+    public function setCondition(?string $condition): self { $this->condition = $condition; return $this; }
+    /** Due only under a condition the profile did not tell. */
+    public function isConditional(): bool { return null !== $this->condition; }
+
+    /**
+     * A computed deadline's date corrected (a newer register): the state that
+     * followed the old date - done, reminded - follows the new one.
+     */
+    public function moveTo(\DateTimeImmutable $dueOn): self
+    {
+        $dueOn = self::day($dueOn);
+        if (self::same($this->dueOn, $dueOn)) {
+            return $this;
+        }
+        if (self::same($this->dueOn, $this->doneFor)) {
+            $this->doneFor = $dueOn;
+        }
+        if (self::same($this->dueOn, $this->remindedFor)) {
+            $this->remindedFor = $dueOn;
+        }
+        $this->dueOn = $dueOn;
+
+        return $this;
+    }
 
     /**
      * Its next date from today: itself, or - yearly and past - the same day

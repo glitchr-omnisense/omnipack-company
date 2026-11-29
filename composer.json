@@ -44,7 +44,8 @@
     "suggest": {
         "omnibridge/doctrine": "The persistence on Doctrine's ORM (base.persistence: doctrine): the bundle reads and writes through it",
         "omnibridge/eloquent": "The persistence on Illuminate's database (base.persistence: eloquent): the bundle reads and writes through it",
-        "omnisense/omnistate": "The company's register identity read from its SIREN - legal name, form, head office, creation date (with omnistate/annuaire-entreprises); without it the SIREN alone"
+        "omnisense/omnistate": "The company's register identity read from its SIREN - legal name, form, head office, creation date (with omnistate/annuaire-entreprises); from 1.1, its legal and tax obligations (with an obligation register); without it the SIREN alone",
+        "omnistate/france": "A French company's legal and tax obligations (SCI, SARL, EURL, SAS, SASU) computed from its profile and written as deadlines (with omnisense/omnistate 1.1)"
     },
     "autoload": {
         "psr-4": {

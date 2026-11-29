@@ -15,8 +15,8 @@
         <ul class="dash-rows">
             {% for row in rows %}
             <li><a class="dash-row company-deadline{{ row.left <= 7 ? ' is-near' }}" href="{{ path('admin_crud_deadlines_edit', {entityId: row.deadline.id}) }}">
-                <i class="fa-solid {{ row.deadline.yearly ? 'fa-rotate' : 'fa-calendar-day' }} dash-row-icon" aria-hidden="true"></i>
-                <span class="dash-row-label">{{ row.deadline.title }}<small>{{ row.on|format_date('long') }}{% if row.siren %} · {{ 'widget.siren'|trans({siren: row.siren}, 'company') }}{% endif %}</small></span>
+                <i class="fa-solid {{ row.deadline.computed ? 'fa-scale-balanced' : (row.deadline.yearly ? 'fa-rotate' : 'fa-calendar-day') }} dash-row-icon" aria-hidden="true"></i>
+                <span class="dash-row-label">{{ row.deadline.title }}<small>{{ row.on|format_date('long') }}{% if not row.deadline.confirmed %} · {{ 'deadline.unconfirmed'|trans({}, 'company') }}{% endif %}{% if row.deadline.conditional %} · {{ 'deadline.conditional'|trans({}, 'company') }}{% endif %}{% if row.siren %} · {{ 'widget.siren'|trans({siren: row.siren}, 'company') }}{% endif %}</small></span>
                 <span class="company-deadline-left">{{ 'widget.left'|trans({count: row.left}, 'company') }}</span>
             </a></li>
             {% endfor %}
