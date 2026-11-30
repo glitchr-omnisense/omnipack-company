@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
  * - rows typed by hand are never touched; computed rows are not yearly
  *   (each year's occurrence is a row of its own) and carry the site's SIREN.
  *
- * Its texts - title, office, legal basis, condition - are the register's,
+ * Its texts - title, office, legal basis, condition, note - are the register's,
  * in the language CompanyObligations asked (the site's): omnistate owns
  * them, a sync rewrites them on the rows it already holds.
  */
@@ -107,7 +107,8 @@ class DeadlineSync
             ->setSourceUrl(null === $obligation->url ? null : mb_substr($obligation->url, 0, 255))
             ->setOnlineDueOn(null !== $obligation->onlineDueOn && $obligation->onlineDueOn->format('Y-m-d') !== $obligation->dueOn->format('Y-m-d') ? $obligation->onlineDueOn : null)
             ->setConfirmed($obligation->confirmed)
-            ->setCondition($obligation->condition);
+            ->setCondition($obligation->condition)
+            ->setRegisterNote($obligation->note ?? null);
     }
 
     /** The register's title, in the language asked. */
@@ -120,6 +121,6 @@ class DeadlineSync
     private static function state(Deadline $deadline): array
     {
         return [$deadline->getTitle(), $deadline->getDueOn()->format('Y-m-d'), $deadline->isYearly(), $deadline->getSiren(), $deadline->getOffice(), $deadline->getForm(),
-            $deadline->getLegalBasis(), $deadline->getSourceUrl(), $deadline->getOnlineDueOn()?->format('Y-m-d'), $deadline->isConfirmed(), $deadline->getCondition()];
+            $deadline->getLegalBasis(), $deadline->getSourceUrl(), $deadline->getOnlineDueOn()?->format('Y-m-d'), $deadline->isConfirmed(), $deadline->getCondition(), $deadline->getRegisterNote()];
     }
 }

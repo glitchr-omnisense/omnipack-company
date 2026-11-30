@@ -85,6 +85,7 @@ why.
 | `onlineDueOn` | the later date online, when it differs |
 | `confirmed` | false: the usual date, not yet published for that year - shown « date usuelle, à confirmer » |
 | `conditionText` (`condition`) | what it depends on that the profile did not tell - shown « sous condition » |
+| `registerNote` | the register's note (how the date was found, a reform under way): on the detail and edit pages and in the reminder; « note » in the list's « À savoir ». Not the administrator's `notes` |
 
 In the back office a computed row's title, date, every-year and company are read-only (the sync
 rewrites them); its notes and **Traitée** are the administrator's. Its edit and detail pages say

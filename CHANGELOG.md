@@ -48,5 +48,8 @@ omnipack/company: the site's company and its deadlines, on omnisense/omnibase 7.
   papier passée, en ligne jusqu'au … » between (`Deadline::isPaperPast()`, `lastDueOn()`, `daysToLast()`,
   `deadline.paper_past`). `DeadlineReminders::reminder()` gives the date kind (`PAPER`, `ONLINE`).
 - DeadlineSync logs a key a register repeats (code and period identify an obligation) instead of dropping it silently.
+- The register's note (`Obligation::$note`) kept on a computed row (`registerNote`, new column), rewritten by each
+  sync; on the detail and edit pages, in the reminder e-mail (`reminder.register_note`), « note » in « À savoir »
+  (`deadline.has_note`).
 - The back office: `DeadlineCrudController` (`/admin/deadlines`, open to `ROLE_ADMIN`, its **Done** action), the
   dashboard card `company_deadlines`.

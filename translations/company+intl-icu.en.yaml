@@ -57,6 +57,7 @@ admin:
     form: "Form"
     legal_basis: "Legal basis"
     condition: "Condition"
+    register_note: "Register's note"
     source_url: "Official source"
     marks: "To know"
     online_short: "online: {date}"
@@ -70,8 +71,10 @@ admin:
       online: "Online: until {date}"
       unconfirmed: "The usual date, to be confirmed"
       condition: "Conditional: {condition}"
+      register_note: "Register's note: {note}"
       source: "Source: {url}"
 deadline:
+  has_note: "note"
   paper_past: "paper date passed, online until {date}"
   overdue: "overdue"
   unconfirmed: "usual date, to be confirmed"
@@ -85,6 +88,7 @@ widget:
   add: "Add a deadline"
   open: "All deadlines"
 reminder:
+  register_note: "Register's note: {note}"
   subject_online: "{left, plural, =0 {Today} one {Tomorrow} other {In # days}} (online): {title}"
   about_online: "Online due date"
   about_paper: "Paper due date"

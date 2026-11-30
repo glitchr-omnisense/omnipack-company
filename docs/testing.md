@@ -19,7 +19,7 @@ classes of the omnipack/* packages it requires or suggests, read beside the chec
 ```
 .................................................                          49 / 49 (100%)
 
-OK (49 tests, 226 assertions)
+OK (49 tests, 229 assertions)
 ```
 
 ## What each test checks

@@ -69,6 +69,7 @@ bin/console doctrine:migrations:migrate
 | `onlineDueOn` | date, nullable |
 | `confirmed` | boolean (existing rows: true) |
 | `conditionText` | text, nullable |
+| `registerNote` | text, nullable |
 
 A site on omnibridge/eloquent makes it with `omnibridge:schema:update --force`.
 

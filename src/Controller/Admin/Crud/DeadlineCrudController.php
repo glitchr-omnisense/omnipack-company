@@ -110,6 +110,7 @@ class DeadlineCrudController extends AbstractCrudController
         yield TextareaField::new('legalBasis', '@company.admin.deadline.legal_basis')->onlyOnDetail();
         yield TextareaField::new('condition', '@company.admin.deadline.condition')->onlyOnDetail();
         yield TextField::new('sourceUrl', '@company.admin.deadline.source_url')->onlyOnDetail();
+        yield TextareaField::new('registerNote', '@company.admin.deadline.register_note')->onlyOnDetail();
     }
 
     /** A computed row's origin, its office and form, its online date, an unconfirmed date, its condition, its official page. */
@@ -131,6 +132,9 @@ class DeadlineCrudController extends AbstractCrudController
         }
         if ($entity->getCondition()) {
             $lines[] = $t('condition', ['condition' => $entity->getCondition()]);
+        }
+        if ($entity->getRegisterNote()) {
+            $lines[] = $t('register_note', ['note' => $entity->getRegisterNote()]);
         }
         if ($entity->getSourceUrl()) {
             $lines[] = $t('source', ['url' => $entity->getSourceUrl()]);
@@ -159,6 +163,9 @@ class DeadlineCrudController extends AbstractCrudController
         }
         if ($deadline->isConditional()) {
             $marks[] = $this->translator->trans('deadline.conditional', [], 'company');
+        }
+        if ($deadline->getRegisterNote()) {
+            $marks[] = $this->translator->trans('deadline.has_note', [], 'company');
         }
 
         return implode(' · ', $marks);

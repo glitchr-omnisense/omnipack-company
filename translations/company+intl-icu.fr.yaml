@@ -57,6 +57,7 @@ admin:
     form: "Formulaire"
     legal_basis: "Textes"
     condition: "Condition"
+    register_note: "Note du registre"
     source_url: "Source officielle"
     marks: "À savoir"
     online_short: "en ligne : {date}"
@@ -70,8 +71,10 @@ admin:
       online: "En ligne : jusqu'au {date}"
       unconfirmed: "Date usuelle, à confirmer"
       condition: "Sous condition : {condition}"
+      register_note: "Note du registre : {note}"
       source: "Source : {url}"
 deadline:
+  has_note: "note"
   paper_past: "échéance papier passée, en ligne jusqu'au {date}"
   overdue: "en retard"
   unconfirmed: "date usuelle, à confirmer"
@@ -85,6 +88,7 @@ widget:
   add: "Ajouter une échéance"
   open: "Toutes les échéances"
 reminder:
+  register_note: "Note du registre : {note}"
   subject_online: "{left, plural, =0 {Aujourd'hui} one {Demain} other {Dans # jours}} (en ligne) : {title}"
   about_online: "Échéance en ligne"
   about_paper: "Échéance papier"

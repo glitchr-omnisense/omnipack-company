@@ -139,13 +139,15 @@ final class DeadlineSyncTest extends TestCase
 
     public function testAReSyncRewritesTheTextsAndKeepsTheState(): void
     {
-        $this->answer = [self::obligation('fr.2072', '2027-05-04', title: 'Return of the results (2072)', office: 'Business tax office (DGFiP)')];
+        $this->answer = [self::obligation('fr.2072', '2027-05-04', title: 'Return of the results (2072)', office: 'Business tax office (DGFiP)', note: 'Online filing is compulsory.')];
         $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
         $row = $this->computed()['france|fr.2072|2026'];
         $row->markDone(new \DateTimeImmutable('2026-11-29'))->remind(new \DateTimeImmutable('2027-05-04'), 30)->setNotes('Cabinet');
 
-        $this->answer = [self::obligation('fr.2072', '2027-05-04', title: 'Déclaration de résultats 2072', office: 'Service des impôts des entreprises (DGFiP)')];
+        self::assertSame('Online filing is compulsory.', $row->getRegisterNote(), 'the register\'s note on its own column');
+        $this->answer = [self::obligation('fr.2072', '2027-05-04', title: 'Déclaration de résultats 2072', office: 'Service des impôts des entreprises (DGFiP)', note: 'Le dépôt en ligne est obligatoire.')];
         $report = $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
+        self::assertSame('Le dépôt en ligne est obligatoire.', $row->getRegisterNote(), 'rewritten');
 
         self::assertSame(1, $report->updated);
         self::assertSame('Déclaration de résultats 2072', $row->getTitle());
@@ -306,7 +308,7 @@ final class DeadlineSyncTest extends TestCase
         $translator = new Translator('fr');
         $translator->addLoader('yaml', new YamlFileLoader());
         $translator->addResource('yaml', __DIR__.'/../../translations/company+intl-icu.fr.yaml', 'fr', 'company+intl-icu');
-        $this->answer = [self::obligation('fr.accounts.approval', '2027-06-30', confirmed: false, condition: 'Les statuts fixent le délai.', form: null, title: 'Approbation des comptes annuels de l\'exercice 2026')];
+        $this->answer = [self::obligation('fr.accounts.approval', '2027-06-30', confirmed: false, condition: 'Les statuts fixent le délai.', form: null, title: 'Approbation des comptes annuels de l\'exercice 2026', note: 'Six mois après la clôture, sauf prorogation.')];
         $this->sync->sync(new \DateTimeImmutable('2026-11-29'));
         $sent = [];
         $mailer = new class($sent) implements MailerInterface {
@@ -355,6 +357,7 @@ final class DeadlineSyncTest extends TestCase
         self::assertStringContainsString('Sous condition : Les statuts fixent le délai.', $html);
         self::assertStringContainsString('href="https://www.impots.gouv.fr/"', $html);
         self::assertStringContainsString('Textes : CGI', $html);
+        self::assertStringContainsString('Note du registre : Six mois après la clôture, sauf prorogation.', $html);
 
         // The day after, not done: overdue, once.
         $reminders->remind(new \DateTimeImmutable('2027-07-01'));
@@ -378,11 +381,11 @@ final class DeadlineSyncTest extends TestCase
         return $rows;
     }
 
-    private static function obligation(string $code, string $due, ?string $online = null, ?Period $period = null, bool $confirmed = true, ?string $condition = null, ?string $form = '2072-S-SD', ?string $title = null, string $office = 'Service des impôts des entreprises (DGFiP)'): Obligation
+    private static function obligation(string $code, string $due, ?string $online = null, ?Period $period = null, bool $confirmed = true, ?string $condition = null, ?string $form = '2072-S-SD', ?string $title = null, string $office = 'Service des impôts des entreprises (DGFiP)', ?string $note = null): Obligation
     {
         return new Obligation(
             $code, $title ?? 'Obligation '.$code, $office, new \DateTimeImmutable($due), 'CGI, art. 1', $period ?? Period::year(2026),
-            ObligationKind::DECLARATION, 'france', 'https://www.impots.gouv.fr/', $confirmed, null === $online ? null : new \DateTimeImmutable($online), $form, $condition,
+            ObligationKind::DECLARATION, 'france', 'https://www.impots.gouv.fr/', $confirmed, null === $online ? null : new \DateTimeImmutable($online), $form, $condition, $note,
         );
     }
 

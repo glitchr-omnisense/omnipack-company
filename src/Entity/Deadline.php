@@ -96,6 +96,10 @@ class Deadline
     #[ORM\Column(name: 'conditionText', type: 'text', nullable: true)]
     private ?string $condition = null;
 
+    /** The register's note on a computed deadline: how the date was found, a reform under way. Not the administrator's notes. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $registerNote = null;
+
     public function __construct(string $title = '', ?\DateTimeImmutable $dueOn = null, ?string $siren = null)
     {
         $this->title = $title;
@@ -146,6 +150,8 @@ class Deadline
     public function setConfirmed(bool $confirmed): self { $this->confirmed = $confirmed; return $this; }
     public function getCondition(): ?string { return $this->condition; }
     public function setCondition(?string $condition): self { $this->condition = $condition; return $this; }
+    public function getRegisterNote(): ?string { return $this->registerNote; }
+    public function setRegisterNote(?string $note): self { $this->registerNote = null === $note || '' === trim($note) ? null : $note; return $this; }
     /** Due only under a condition the profile did not tell. */
     public function isConditional(): bool { return null !== $this->condition; }
 
