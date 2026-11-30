@@ -36,7 +36,13 @@ $settingBag->set(SiteCompany::SIREN, '552032534');
 
 `Base\Company\Model\CompanyIdentity` is read only: `siren`, `legalName`, `legalForm` (its
 label, « Société civile immobilière »), `headOffice` (the address on one line, as the register
-writes it), `createdOn`.
+writes it), `createdOn`, `legalFormCode` (`6540`), `legalFormShort` (`SCI`, when the register has
+it), `street`, `postcode`, `city` (the head office's, in the register's capitals), `readAt` (when the
+register gave it).
+
+`SiteCompany::remembered($cache, $siren)` gives the identity as it was last kept, from the cache
+alone, without asking the register: for code that must not build `SiteCompany` (a value resolved
+while the container builds the services that read it).
 
 ```twig
 {# a controller passes site_company.identity() #}
@@ -47,7 +53,8 @@ writes it), `createdOn`.
 
 `SiteCompany` takes `Omnistate\Omnistate` when omnisense/omnistate is installed (an optional
 constructor argument: nothing to configure) and asks it `company($siren)`. The answer is kept
-a day in the application's cache (`company.identity.<siren>`). A register that does not answer -
-a timeout, its usage policy holding the call, no register of French companies installed -
-gives `null`, kept a quarter of an hour, and a warning in the log; never an exception. A SIREN
-the register does not know gives `null` too.
+a day in the application's cache (`company.identity.v3.<siren>`), and its last good answer
+without end (`company.identity.last.<siren>`). A register that does not answer - a timeout, its
+usage policy holding the call, no register of French companies installed - gives that last good
+answer (asked again a quarter of an hour later) and a warning in the log, `null` only when it
+never answered; never an exception. A SIREN the register does not know gives `null`.

@@ -38,7 +38,7 @@ final class SiteCompanyTest extends TestCase
             country: 'FR',
             source: 'fake',
             legalName: 'SCI DES TILLEULS',
-            legalForm: new LegalForm('6540', 'Société civile immobilière'),
+            legalForm: new LegalForm('6540', 'Société civile immobilière', 'SCI'),
             createdOn: new \DateTimeImmutable('2025-02-14'),
             headOffice: new Establishment($siren.'00012', true, CompanyStatus::ACTIVE, new Address('12 RUE DES TILLEULS', '67100', 'STRASBOURG')),
         ));
@@ -52,12 +52,40 @@ final class SiteCompanyTest extends TestCase
         self::assertSame('Société civile immobilière', $identity->legalForm);
         self::assertSame('12 RUE DES TILLEULS 67100 STRASBOURG', $identity->headOffice);
         self::assertSame('2025-02-14', $identity->createdOn?->format('Y-m-d'));
+        self::assertSame(['6540', 'SCI', '12 RUE DES TILLEULS', '67100', 'STRASBOURG'], [$identity->legalFormCode, $identity->legalFormShort, $identity->street, $identity->postcode, $identity->city]);
+        self::assertNotNull($identity->readAt);
 
         $company->identity();
         self::assertSame(1, $register->calls, 'kept: the register asked once');
     }
 
-    public function testARegisterThatDoesNotAnswerGivesNoIdentity(): void
+    public function testTheLastGoodAnswerIsServedWhileTheRegisterDoesNotAnswer(): void
+    {
+        $down = false;
+        $register = self::register(static function (string $siren) use (&$down): Company {
+            if ($down) {
+                throw new UnavailableException('timeout');
+            }
+
+            return new Company($siren, 'GLITCH ART', CompanyStatus::ACTIVE, 'FR', 'fake', legalName: 'GLITCH ART', legalForm: new LegalForm('5499', 'Société à responsabilité limitée', 'SARL'));
+        });
+        $cache = new ArrayAdapter();
+        $company = new SiteCompany(self::settings('732829320'), $cache, new Omnistate([$register]));
+        self::assertSame('GLITCH ART', $company->identity()?->legalName);
+
+        $down = true;
+        $cache->delete('company.identity.v3.732829320'); // the day's answer gone: the register asked again, and silent
+        $identity = $company->identity();
+
+        self::assertSame('GLITCH ART', $identity?->legalName, 'the last good answer, not nothing');
+        self::assertSame('SARL', $identity->legalFormShort);
+        self::assertSame(2, $register->calls);
+        self::assertSame('GLITCH ART', SiteCompany::remembered($cache, '732 829 320')?->legalName, 'read from the cache alone');
+        self::assertSame(2, $register->calls, 'the register not asked');
+        self::assertNull(SiteCompany::remembered(new ArrayAdapter(), '732829320'));
+    }
+
+    public function testARegisterThatNeverAnsweredGivesNoIdentity(): void
     {
         $register = self::register(static fn (): never => throw new UnavailableException('timeout'));
         $company = new SiteCompany(self::settings('552032534'), new ArrayAdapter(), new Omnistate([$register]));

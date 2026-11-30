@@ -6,6 +6,7 @@ use Base\Company\Model\CompanyIdentity;
 use Base\Company\Siren;
 use Base\Service\SettingBagInterface;
 use Omnistate\Omnistate;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -15,16 +16,22 @@ use Symfony\Contracts\Cache\ItemInterface;
  * page (company.siren), and - when omnisense/omnistate is installed with a
  * register that knows French companies (omnistate/annuaire-entreprises) -
  * its identity as the registers hold it: legal name, legal form, head
- * office, creation date. The identity is kept a day; a register that does
- * not answer gives no identity for a quarter of an hour, never an error.
+ * office, creation date. The identity is kept a day, and its last good
+ * answer without end: a register that does not answer gives that last
+ * answer (asked again a quarter of an hour later), never an error - nothing
+ * only when it never answered.
  */
 class SiteCompany
 {
     /** The setting holding the SIREN, as its nine digits. */
     public const SIREN = 'company.siren';
 
+    /** An answer is asked again after a day; a register that does not answer, after a quarter of an hour. */
     private const KEPT = 86400;
     private const KEPT_AFTER_FAILURE = 900;
+    private const KEY = 'company.identity.v3.';
+    /** The last good answer, kept without end: served while the register does not answer. */
+    private const LAST_GOOD = 'company.identity.last.';
 
     public function __construct(
         private readonly SettingBagInterface $settings,
@@ -60,30 +67,81 @@ class SiteCompany
             return null;
         }
 
-        return $this->cache->get('company.identity.v2.'.$siren, function (ItemInterface $item) use ($siren): ?CompanyIdentity {
+        return $this->cache->get(self::KEY.$siren, function (ItemInterface $item) use ($siren): ?CompanyIdentity {
             $item->expiresAfter(self::KEPT);
             try {
                 $company = $this->omnistate->company($siren);
             } catch (\Throwable $e) {
-                // Not answering, its usage policy holding the call, no register for French companies installed.
+                // Not answering, its usage policy holding the call, no register for French companies installed: the
+                // last good answer, asked again in a quarter of an hour.
                 $item->expiresAfter(self::KEPT_AFTER_FAILURE);
                 $this->logger?->warning('The registers did not give the company {siren}: {message}', ['siren' => $siren, 'message' => $e->getMessage()]);
 
-                return null;
+                return $this->lastGood($siren);
             }
             if (null === $company) {
                 return null;
             }
             $address = $company->headOffice?->address;
-
-            return new CompanyIdentity(
+            $identity = new CompanyIdentity(
                 siren: $siren,
                 legalName: $company->legalName ?? $company->name,
                 legalForm: $company->legalForm?->label,
                 headOffice: null !== $address && '' !== (string) $address ? (string) $address : null,
                 createdOn: $company->createdOn,
                 legalFormCode: $company->legalForm?->code,
+                legalFormShort: $company->legalForm?->short,
+                street: $address?->street,
+                postcode: $address?->postalCode,
+                city: $address?->city,
+                readAt: new \DateTimeImmutable(),
             );
+            $this->keep($identity);
+
+            return $identity;
         });
+    }
+
+    /**
+     * The identity as it was last read, from the cache alone - the register is not asked: for code that must not build
+     * this service (a value resolved while the container builds the services that read it). The day's answer, else
+     * the last good one; null when the register never answered.
+     */
+    public static function remembered(CacheItemPoolInterface $cache, string $siren): ?CompanyIdentity
+    {
+        if (null === $siren = Siren::normalize($siren)) {
+            return null;
+        }
+        foreach ([self::KEY, self::LAST_GOOD] as $key) {
+            try {
+                $item = $cache->getItem($key.$siren);
+            } catch (\Throwable) {
+                continue;
+            }
+            if ($item->isHit() && $item->get() instanceof CompanyIdentity) {
+                return $item->get();
+            }
+        }
+
+        return null;
+    }
+
+    /** The last answer the register gave for that SIREN, kept without end. */
+    private function lastGood(string $siren): ?CompanyIdentity
+    {
+        if (!$this->cache instanceof CacheItemPoolInterface) {
+            return null;
+        }
+        $item = $this->cache->getItem(self::LAST_GOOD.$siren);
+        $identity = $item->isHit() ? $item->get() : null;
+
+        return $identity instanceof CompanyIdentity ? $identity : null;
+    }
+
+    private function keep(CompanyIdentity $identity): void
+    {
+        if ($this->cache instanceof CacheItemPoolInterface) {
+            $this->cache->save($this->cache->getItem(self::LAST_GOOD.$identity->siren)->set($identity)->expiresAfter(null));
+        }
     }
 }

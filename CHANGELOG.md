@@ -34,5 +34,8 @@ omnipack/company: the site's company and its deadlines, on omnisense/omnibase 7.
   `vat_due_day` (15-24), `headcount`, beside `unfurnished_homes_only` and `approval_months`
   (`company.options.<key>`; translations `settings.option.<key>`).
 - `Siren::toVatNumber()`: the French intra-EU VAT number of a SIREN.
+- The identity's cache: a day's answer, and the last good one kept without end and served while the register does
+  not answer (before: nothing for a quarter of an hour); `CompanyIdentity` gains `legalFormShort`, `street`,
+  `postcode`, `city`, `readAt`; `SiteCompany::remembered()` reads the kept identity without asking the register.
 - The back office: `DeadlineCrudController` (`/admin/deadlines`, open to `ROLE_ADMIN`, its **Done** action), the
   dashboard card `company_deadlines`.
