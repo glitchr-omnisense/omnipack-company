@@ -90,7 +90,7 @@ In the back office a computed row's title, date, every-year and company are read
 rewrites them); its notes and **Traitée** are the administrator's. Its edit and detail pages say
 where it comes from, the office, the form, the date online, an unconfirmed date, the condition and
 the source. The list shows the date online, « date usuelle, à confirmer » and « sous condition » in a
-column of their own (« À savoir », `admin.deadline.marks`); the dashboard card the last two. The reminder e-mail shows the office, the form, the
+column of their own (« À savoir », `admin.deadline.marks`), « en retard » first for one gone past and not done; the dashboard card the last two. The reminder e-mail shows the office, the form, the
 date online, the notices, the legal basis and a link to the source.
 
 ## Cron

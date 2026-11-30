@@ -65,6 +65,19 @@ final class DeadlineTest extends TestCase
         self::assertSame('2026-12-01', $deadline->next($today)->format('Y-m-d'));
     }
 
+    public function testAOneOffDeadlineGonePastAndNotDoneIsOverdue(): void
+    {
+        $today = self::day('2026-12-01');
+        $one = (new Deadline('2065', self::day('2026-11-30')))->setYearly(false);
+        self::assertTrue($one->isOverdue($today));
+        self::assertFalse($one->isOverdue(self::day('2026-11-30')), 'on the day: not yet');
+
+        $one->setDoneFor(self::day('2026-11-30'));
+        self::assertFalse($one->isOverdue($today), 'done: not overdue');
+
+        self::assertFalse((new Deadline('AG', self::day('2026-06-30')))->isOverdue($today), 'yearly: it moves on to its next date');
+    }
+
     public function testTheTimeOfADateIsLeftOut(): void
     {
         $deadline = new Deadline('CFE', new \DateTimeImmutable('2026-12-15 17:45'));

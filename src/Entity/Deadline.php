@@ -196,6 +196,15 @@ class Deadline
         return $this;
     }
 
+    /**
+     * Past and not done: a one-off deadline (a computed one, or one typed by hand without « chaque année ») whose date
+     * has gone without being marked done. A yearly one is never overdue: once past, it moves on to its next date.
+     */
+    public function isOverdue(?\DateTimeImmutable $today = null): bool
+    {
+        return !$this->isDone($today) && $this->daysLeft($today) < 0;
+    }
+
     /** Days from today to its next occurrence: 0 on the day, negative for a one-off deadline gone past. */
     public function daysLeft(?\DateTimeImmutable $today = null): int
     {

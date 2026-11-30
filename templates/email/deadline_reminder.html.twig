@@ -7,7 +7,11 @@
     <tr><td style="padding:24px 28px;">
         <p style="margin:0 0 8px;font-size:13px;color:#78716c;">{{ 'reminder.eyebrow'|trans({}, 'company') }}</p>
         <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">{{ deadline.title }}</h1>
+        {% if left < 0 %}
+        <p style="margin:0 0 6px;padding:8px 12px;border-radius:6px;background:#fee2e2;font-size:15px;color:#991b1b;"><strong>{{ on|format_date('full') }}</strong> · {{ 'reminder.overdue'|trans({count: -left}, 'company') }}</p>
+        {% else %}
         <p style="margin:0 0 6px;font-size:15px;"><strong>{{ on|format_date('full') }}</strong> · {{ 'reminder.left'|trans({count: left}, 'company') }}</p>
+        {% endif %}
         {% if siren %}<p style="margin:0 0 6px;font-size:14px;color:#57534e;">{{ (own ? 'reminder.own' : 'reminder.company')|trans({siren: siren}, 'company') }}</p>{% endif %}
         {% if deadline.yearly %}<p style="margin:0 0 6px;font-size:14px;color:#57534e;">{{ 'reminder.yearly'|trans({}, 'company') }}</p>{% endif %}
         {% if deadline.office %}<p style="margin:0 0 6px;font-size:14px;color:#57534e;">{{ 'reminder.office'|trans({office: deadline.office}, 'company') }}</p>{% endif %}

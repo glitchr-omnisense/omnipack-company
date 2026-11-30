@@ -139,13 +139,16 @@ class DeadlineCrudController extends AbstractCrudController
         return implode(' — ', $lines);
     }
 
-    /** What to know about a computed row's date: the date online when later, "date usuelle, à confirmer", "sous condition". */
+    /** What to know about a row's date: « en retard » (past, not done), the date online when later, "date usuelle, à confirmer", "sous condition". */
     private function marks(mixed $deadline): string
     {
         if (!$deadline instanceof Deadline || null === $this->translator) {
             return '';
         }
         $marks = [];
+        if ($deadline->isOverdue()) {
+            $marks[] = $this->translator->trans('deadline.overdue', [], 'company');
+        }
         if ($deadline->getOnlineDueOn()) {
             $marks[] = $this->translator->trans('admin.deadline.online_short', ['date' => $deadline->getOnlineDueOn()->format('d/m/Y')], 'company');
         }

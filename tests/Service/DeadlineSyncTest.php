@@ -171,6 +171,8 @@ final class DeadlineSyncTest extends TestCase
 
         self::assertSame(1, $report->removed);
         self::assertSame(['france|fr.2072|2026', 'france|fr.property-tax|2026'], array_keys($this->computed()), 'the CFE removed; the one done and the past one kept');
+        $deadlines = new \Base\Company\Service\Deadlines($this->persistence);
+        self::assertSame(['france|fr.property-tax|2026'], array_map(fn ($d) => $d->getObligationKey(), $deadlines->upcoming(null, new \DateTimeImmutable('2026-11-29'))), 'the past one, not done, overdue on the list; the done one left out');
     }
 
     public function testNothingIsTouchedWhenNothingCanBeComputed(): void
@@ -289,6 +291,13 @@ final class DeadlineSyncTest extends TestCase
         self::assertStringContainsString('Sous condition : Les statuts fixent le délai.', $html);
         self::assertStringContainsString('href="https://www.impots.gouv.fr/"', $html);
         self::assertStringContainsString('Textes : CGI', $html);
+
+        // The day after, not done: overdue, once.
+        $reminders->remind(new \DateTimeImmutable('2027-07-01'));
+        self::assertCount(2, $sent);
+        (new BodyRenderer($twig))->render($sent[1]);
+        self::assertSame('En retard : Approbation des comptes annuels de l\'exercice 2026', $sent[1]->getSubject());
+        self::assertStringContainsString('échue depuis 1 jour, pas encore marquée « Traitée »', html_entity_decode((string) $sent[1]->getHtmlBody(), \ENT_QUOTES));
     }
 
     /** @return array<string, Deadline> the computed rows by their key */

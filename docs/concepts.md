@@ -39,6 +39,13 @@ itself); a yearly one gone past, the same day of a later year; a one-off gone pa
 A yearly deadline then moves on - `next()` passes over the occurrence done and gives the next
 year's; a one-off stays on its date and `isDone()` is true. Emptying `doneFor` reopens it.
 
+### Overdue
+
+`isOverdue(?$today)`: past and not done - a one-off deadline (computed, or typed by hand without
+« chaque année ») whose date has gone. A yearly one never is: it moves on to its next date. An
+overdue deadline stays first on the list and the dashboard card, in red, until it is marked done,
+and is mailed once the day after its date ([Reminders](reminders.md)).
+
 ### Reminded
 
 `remind($occurrence, $days)` records a reminder sent, `isReminded($occurrence, $days)` whether
@@ -53,7 +60,7 @@ the next date of a yearly one being computed.
 
 | Method | Gives |
 |---|---|
-| `upcoming(?int $limit = null, ?$today = null, bool $all = false)` | every deadline still to come; `$all` keeps the handled and the past one-offs |
+| `upcoming(?int $limit = null, ?$today = null, bool $all = false)` | every deadline still to do, the overdue ones first; `$all` keeps the handled ones |
 | `of(?string $siren, ?int $limit = null, ?$today = null, bool $all = false)` | those of one company: carrying its SIREN, and those carrying none (the site's own) |
 
 omnipack/estate's associates' page shows `of($organisation->getSiren(), 6)`.

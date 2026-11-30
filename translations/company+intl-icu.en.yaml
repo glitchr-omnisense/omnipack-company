@@ -72,9 +72,11 @@ admin:
       condition: "Conditional: {condition}"
       source: "Source: {url}"
 deadline:
+  overdue: "overdue"
   unconfirmed: "usual date, to be confirmed"
   conditional: "conditional"
 widget:
+  overdue: "{count, plural, one {# day overdue} other {# days overdue}}"
   sub: "{count, plural, =0 {nothing coming} one {the next one} other {the next #}}"
   left: "{count, plural, =0 {today} one {tomorrow} other {in # days}}"
   siren: "SIREN {siren}"
@@ -82,6 +84,8 @@ widget:
   add: "Add a deadline"
   open: "All deadlines"
 reminder:
+  subject_overdue: "Overdue: {title}"
+  overdue: "{count, plural, one {due # day ago, not yet marked \"Done\"} other {due # days ago, not yet marked \"Done\"}}"
   subject: "{left, plural, =0 {Today} one {Tomorrow} other {In # days}}: {title}"
   eyebrow: "Deadline reminder"
   left: "{count, plural, =0 {today} one {tomorrow} other {in # days}}"

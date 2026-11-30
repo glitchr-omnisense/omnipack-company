@@ -140,6 +140,38 @@ final class DeadlinesRemindCommandTest extends TestCase
         self::assertCount(4, $this->sent, 'another occurrence, its own reminders');
     }
 
+    public function testAnOverdueDeadlineIsMailedOnceTheDayAfter(): void
+    {
+        $return = (new Deadline('Déclaration 2065', new \DateTimeImmutable('2026-11-30')))->setYearly(false);
+        $this->persistence->persist($return);
+
+        $this->runOn('2026-11-30'); // on the day: the 1-day step
+        self::assertCount(2, $this->sent);
+
+        $this->runOn('2026-12-01'); // the day after, not done: overdue, once
+        self::assertCount(4, $this->sent);
+        self::assertSame('reminder.subject_overdue', $this->sent[2]->getSubject());
+        self::assertSame(-1, $this->sent[2]->getContext()['left']);
+        self::assertSame(-1, $return->getRemindedDays());
+
+        $this->runOn('2026-12-01');
+        $this->runOn('2026-12-02');
+        $this->runOn('2026-12-20');
+        self::assertCount(4, $this->sent, 'no daily nagging');
+    }
+
+    public function testADeadlineLongOverdueBeforeTheTaskRanIsNotMailed(): void
+    {
+        $this->persistence->persist((new Deadline('Déclaration oubliée', new \DateTimeImmutable('2026-06-30')))->setYearly(false));
+        $late = (new Deadline('Déclaration manquée', new \DateTimeImmutable('2026-11-25')))->setYearly(false);
+        $this->persistence->persist($late);
+
+        $this->runOn('2026-12-01');
+
+        self::assertCount(2, $this->sent, 'the one missed by days caught up, not the one past for months');
+        self::assertSame($late, $this->sent[0]->getContext()['deadline']);
+    }
+
     public function testADryRunSendsAndRemembersNothing(): void
     {
         $tax = new Deadline('Taxe foncière', new \DateTimeImmutable('2026-10-15'));

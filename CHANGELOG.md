@@ -37,5 +37,10 @@ omnipack/company: the site's company and its deadlines, on omnisense/omnibase 7.
 - The identity's cache: a day's answer, and the last good one kept without end and served while the register does
   not answer (before: nothing for a quarter of an hour); `CompanyIdentity` gains `legalFormShort`, `street`,
   `postcode`, `city`, `readAt`; `SiteCompany::remembered()` reads the kept identity without asking the register.
+- Overdue deadlines (`Deadline::isOverdue()`: a one-off - computed or typed - past and not done; a yearly one moves
+  on): kept first on the list and the dashboard card, in red, until marked done; « en retard » in the list's « À
+  savoir »; one e-mail the day after the date (`DeadlineReminders::OVERDUE`, idempotent, within the longest step),
+  never daily. Before, a past deadline left the card and the reminders quietly. Translations `deadline.overdue`,
+  `widget.overdue`, `reminder.subject_overdue`, `reminder.overdue`.
 - The back office: `DeadlineCrudController` (`/admin/deadlines`, open to `ROLE_ADMIN`, its **Done** action), the
   dashboard card `company_deadlines`.

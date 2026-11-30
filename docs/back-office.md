@@ -28,7 +28,8 @@ is reopened), the notes. Listed by date; filters on every year and the date. The
 ## The dashboard card
 
 `company_deadlines` (`Base\Company\Admin\Widget\NextDeadlinesWidgetType`, in the "+ Add widget"
-palette): the next deadlines, the closest first, each with its date, the days left (in red from
+palette): the overdue deadlines first, in red (« en retard de N jours ») until marked done, then the
+next, the closest first, each with its date, the days left (in red from
 7 days) and the SIREN of a company that is not the site's own; links to add one and to the list.
 Its title is `company_widget.deadlines` (the `admin` domain).
 

@@ -9,7 +9,8 @@ use Base\Company\Service\SiteCompany;
 use Base\Company\Siren;
 
 /**
- * The dashboard's card of the next deadlines: the closest first, each with
+ * The dashboard's card of the next deadlines: the overdue ones (past, not
+ * done) first and in red until marked done, then the closest, each with
  * its date and the days left, the company it concerns when it is not the
  * site's own. A dashboard places it by name, its number of rows as a
  * parameter (5 by default):
@@ -53,6 +54,7 @@ final class NextDeadlinesWidgetType implements PaletteDashboardWidgetTypeInterfa
                 'deadline' => $deadline,
                 'on' => $deadline->next($today),
                 'left' => $deadline->daysLeft($today),
+                'overdue' => $deadline->isOverdue($today),
                 'siren' => null !== $deadline->getSiren() && $deadline->getSiren() !== $own ? Siren::format($deadline->getSiren()) : null,
             ];
         }

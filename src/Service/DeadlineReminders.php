@@ -24,8 +24,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * reaching company.reminders.role. A step goes out once for an occurrence -
  * the deadline remembers it - so running twice the same day sends nothing
  * more, and a day the task did not run is caught up by the closest step
- * reached, not by one e-mail per step missed. An occurrence marked done, or
- * gone past, is reminded no more.
+ * reached, not by one e-mail per step missed. A deadline gone past and not
+ * done is overdue: one more e-mail the day after its date, once. An
+ * occurrence marked done is reminded no more.
  */
 class DeadlineReminders
 {
@@ -75,13 +76,26 @@ class DeadlineReminders
         return $due;
     }
 
-    /** The step whose reminder is due today: the closest of company.reminders.days reached and not yet sent; null for none. */
+    /** The step of the reminder sent once a deadline is overdue (DeadlineReminders::step()). */
+    public const OVERDUE = -1;
+
+    /**
+     * The step whose reminder is due today: the closest of company.reminders.days reached and not yet sent; for an
+     * overdue deadline (past, not done) OVERDUE, once - the day after its date, or the first run after it within the
+     * longest step (a deadline overdue for longer before this ran is not mailed: it is on the list and the card);
+     * null for none.
+     */
     public function step(Deadline $deadline, \DateTimeImmutable $today): ?int
     {
         if ($deadline->isDone($today)) {
             return null;
         }
         $left = $deadline->daysLeft($today);
+        if ($deadline->isOverdue($today)) {
+            $within = [] === $this->days ? 1 : max(1, ...$this->days);
+
+            return -$left <= $within && !$deadline->isReminded($deadline->next($today), self::OVERDUE) ? self::OVERDUE : null;
+        }
         $reached = array_filter($this->days, static fn (int $days): bool => $left >= 0 && $left <= $days);
         if (!$reached) {
             return null;
@@ -114,7 +128,9 @@ class DeadlineReminders
     private function mail(string $to, array $reminder): void
     {
         $deadline = $reminder['deadline'];
-        $subject = $this->translator->trans('reminder.subject', ['title' => $deadline->getTitle(), 'left' => $reminder['left']], 'company');
+        $subject = self::OVERDUE === $reminder['days']
+            ? $this->translator->trans('reminder.subject_overdue', ['title' => $deadline->getTitle()], 'company')
+            : $this->translator->trans('reminder.subject', ['title' => $deadline->getTitle(), 'left' => $reminder['left']], 'company');
         $email = (new TemplatedEmail())
             ->to(new Address($to))
             ->subject($subject)

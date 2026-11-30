@@ -7,7 +7,8 @@ use Base\Company\Siren;
 use Base\Database\Repository\Repositories;
 
 /**
- * The deadlines in the order they come: their next occurrence first. A
+ * The deadlines in the order they come: their next occurrence first - an
+ * overdue one (past, not done) before all, as its date has gone. A
  * site keeps a handful to a few dozen, read at once and sorted here - the
  * next date of a yearly one is computed, not stored.
  */
@@ -18,8 +19,8 @@ class Deadlines
     }
 
     /**
-     * Every deadline, the next first; handled one-off deadlines and those
-     * gone past left out unless asked for.
+     * Every deadline still to do, the overdue ones (past, not done) first,
+     * then the next; the handled ones left out unless asked for.
      *
      * @return list<Deadline>
      */
@@ -55,7 +56,7 @@ class Deadlines
         $today ??= new \DateTimeImmutable('today');
         $list = [];
         foreach ($deadlines as $deadline) {
-            if ($all || (!$deadline->isDone($today) && $deadline->daysLeft($today) >= 0)) {
+            if ($all || !$deadline->isDone($today)) {
                 $list[] = $deadline;
             }
         }

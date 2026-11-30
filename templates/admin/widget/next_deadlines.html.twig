@@ -14,10 +14,10 @@
         {% if rows %}
         <ul class="dash-rows">
             {% for row in rows %}
-            <li><a class="dash-row company-deadline{{ row.left <= 7 ? ' is-near' }}" href="{{ path('admin_crud_deadlines_edit', {entityId: row.deadline.id}) }}">
+            <li><a class="dash-row company-deadline{{ row.left <= 7 ? ' is-near' }}{{ row.overdue ? ' is-overdue' }}" href="{{ path('admin_crud_deadlines_edit', {entityId: row.deadline.id}) }}">
                 <i class="fa-solid {{ row.deadline.computed ? 'fa-scale-balanced' : (row.deadline.yearly ? 'fa-rotate' : 'fa-calendar-day') }} dash-row-icon" aria-hidden="true"></i>
                 <span class="dash-row-label">{{ row.deadline.title }}<small>{{ row.on|format_date('long') }}{% if not row.deadline.confirmed %} · {{ 'deadline.unconfirmed'|trans({}, 'company') }}{% endif %}{% if row.deadline.conditional %} · {{ 'deadline.conditional'|trans({}, 'company') }}{% endif %}{% if row.siren %} · {{ 'widget.siren'|trans({siren: row.siren}, 'company') }}{% endif %}</small></span>
-                <span class="company-deadline-left">{{ 'widget.left'|trans({count: row.left}, 'company') }}</span>
+                <span class="company-deadline-left">{{ row.overdue ? 'widget.overdue'|trans({count: -row.left}, 'company') : 'widget.left'|trans({count: row.left}, 'company') }}</span>
             </a></li>
             {% endfor %}
         </ul>
@@ -32,5 +32,7 @@
     .company-deadlines .dash-row-label small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .company-deadline-left { font-size: .8rem; color: var(--admin-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .company-deadline.is-near .company-deadline-left { color: var(--admin-danger); font-weight: 600; }
+    .company-deadline.is-overdue { background: color-mix(in srgb, var(--admin-danger) 10%, transparent); border-radius: 8px; }
+    .company-deadline.is-overdue .dash-row-label, .company-deadline.is-overdue .dash-row-icon { color: var(--admin-danger); }
     .company-deadlines-empty { margin: 0; font-size: .85rem; color: var(--admin-muted); }
 </style>

@@ -72,9 +72,11 @@ admin:
       condition: "Sous condition : {condition}"
       source: "Source : {url}"
 deadline:
+  overdue: "en retard"
   unconfirmed: "date usuelle, à confirmer"
   conditional: "sous condition"
 widget:
+  overdue: "{count, plural, one {en retard d'# jour} other {en retard de # jours}}"
   sub: "{count, plural, =0 {rien à venir} one {la prochaine} other {les # prochaines}}"
   left: "{count, plural, =0 {aujourd'hui} one {demain} other {dans # jours}}"
   siren: "SIREN {siren}"
@@ -82,6 +84,8 @@ widget:
   add: "Ajouter une échéance"
   open: "Toutes les échéances"
 reminder:
+  subject_overdue: "En retard : {title}"
+  overdue: "{count, plural, one {échue depuis # jour, pas encore marquée « Traitée »} other {échue depuis # jours, pas encore marquée « Traitée »}}"
   subject: "{left, plural, =0 {Aujourd'hui} one {Demain} other {Dans # jours}} : {title}"
   eyebrow: "Rappel d'échéance"
   left: "{count, plural, =0 {c'est aujourd'hui} one {c'est demain} other {dans # jours}}"

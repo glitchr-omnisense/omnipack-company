@@ -30,7 +30,12 @@ out for that occurrence. So:
 - a day the cron did not run is caught up by one e-mail, the closest step's, not one per step
   missed;
 - a deadline typed 5 days before its date gets the 7 days' reminder at the next run;
-- an occurrence marked done, or a one-off gone past, gets nothing;
+- an occurrence marked done gets nothing;
+- a deadline gone past and not done is **overdue**: one more e-mail the day after its date
+  (« En retard : … », `reminder.subject_overdue`; step `DeadlineReminders::OVERDUE`, -1), once - a
+  missed run catches it up within the longest step (30 days by default), a deadline overdue for
+  longer before the task first ran is not mailed (it is on the list and the card); never a daily
+  e-mail;
 - the next occurrence of a yearly deadline starts afresh.
 
 The deadline remembers the reminder (`remindedFor`, `remindedDays`), flushed after the run.
