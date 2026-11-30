@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [1.0.0] - 2026-11-30
+
 omnipack/company: the site's company and its deadlines, on omnisense/omnibase 7.1 or later and omnipack/admin 2.1.
 
 - The SIREN on the back office's settings page (`company.siren`, `Settings\CompanySettingsSection`): typed with or
