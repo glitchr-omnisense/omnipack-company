@@ -63,7 +63,7 @@ why.
 
 | Rule | |
 |---|---|
-| one row per obligation | found again by its key `<register>\|<code>\|<period>` (`obligationKey`, unique): a second run adds nothing |
+| one row per obligation | found again by its key `<register>\|<code>\|<period>` (`obligationKey`, unique) - code and period identify an obligation in a register's answer: a second run adds nothing; a pair a register repeats is written once and logged (a warning), never dropped silently |
 | a date corrected | a newer register moving a date updates the row (`Deadline::moveTo()`): done and reminded follow the new date |
 | an obligation gone | a computed row no longer given (the profile changed) is removed, unless it is done or past |
 | nothing computed | nothing is removed (`SyncReport::$skipped` says why) |

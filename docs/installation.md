@@ -60,6 +60,7 @@ bin/console doctrine:migrations:migrate
 | `doneFor` | date, nullable |
 | `remindedFor` | date, nullable |
 | `remindedDays` | smallint, nullable |
+| `onlineRemindedDays` | smallint, nullable |
 | `obligationKey` | varchar(190), nullable, unique |
 | `office` | varchar(190), nullable |
 | `form` | varchar(64), nullable |

@@ -55,6 +55,7 @@ final class NextDeadlinesWidgetType implements PaletteDashboardWidgetTypeInterfa
                 'on' => $deadline->next($today),
                 'left' => $deadline->daysLeft($today),
                 'overdue' => $deadline->isOverdue($today),
+                'paperPast' => $deadline->isPaperPast($today),
                 'siren' => null !== $deadline->getSiren() && $deadline->getSiren() !== $own ? Siren::format($deadline->getSiren()) : null,
             ];
         }

@@ -172,6 +172,29 @@ final class DeadlinesRemindCommandTest extends TestCase
         self::assertSame($late, $this->sent[0]->getContext()['deadline']);
     }
 
+    public function testADeadlineWithAnOnlineDateIsRemindedTowardBothDates(): void
+    {
+        $return = (new Deadline('2072', new \DateTimeImmutable('2027-05-04')))->setYearly(false)->setOnlineDueOn(new \DateTimeImmutable('2027-05-19'));
+        $this->persistence->persist($return);
+        $sent = fn (): array => array_map(static fn ($email) => [$email->getContext()['kind'], $email->getContext()['left'], $email->getSubject()], array_values(array_filter($this->sent, static fn ($email, $i) => 0 === $i % 2, \ARRAY_FILTER_USE_BOTH)));
+
+        foreach (['2027-04-04', '2027-04-27', '2027-05-03', '2027-05-04', '2027-05-05', '2027-05-10', '2027-05-12', '2027-05-12', '2027-05-18', '2027-05-19', '2027-05-20', '2027-05-21'] as $day) {
+            $this->runOn($day);
+        }
+
+        self::assertSame([
+            ['paper', 30, 'reminder.subject'], ['paper', 7, 'reminder.subject'], ['paper', 1, 'reminder.subject'],
+            ['online', 7, 'reminder.subject_online'], ['online', 1, 'reminder.subject_online'],
+            ['online', -1, 'reminder.subject_overdue'],
+        ], $sent(), 'the paper round, the online round for the steps after the paper date (not its 30 days), one overdue e-mail the day after the online date');
+        self::assertEquals(new \DateTimeImmutable('2027-05-04'), $this->sent[6]->getContext()['other'], 'the online reminder shows the paper date');
+        self::assertEquals(new \DateTimeImmutable('2027-05-19'), $this->sent[0]->getContext()['other'], 'the paper reminder shows the online date');
+
+        self::assertTrue($return->isPaperPast(new \DateTimeImmutable('2027-05-10')));
+        self::assertFalse($return->isOverdue(new \DateTimeImmutable('2027-05-19')), 'overdue only after the online date');
+        self::assertTrue($return->isOverdue(new \DateTimeImmutable('2027-05-20')));
+    }
+
     public function testADryRunSendsAndRemembersNothing(): void
     {
         $tax = new Deadline('Taxe foncière', new \DateTimeImmutable('2026-10-15'));

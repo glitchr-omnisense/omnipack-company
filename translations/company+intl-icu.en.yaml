@@ -72,6 +72,7 @@ admin:
       condition: "Conditional: {condition}"
       source: "Source: {url}"
 deadline:
+  paper_past: "paper date passed, online until {date}"
   overdue: "overdue"
   unconfirmed: "usual date, to be confirmed"
   conditional: "conditional"
@@ -84,6 +85,10 @@ widget:
   add: "Add a deadline"
   open: "All deadlines"
 reminder:
+  subject_online: "{left, plural, =0 {Today} one {Tomorrow} other {In # days}} (online): {title}"
+  about_online: "Online due date"
+  about_paper: "Paper due date"
+  paper_was: "The paper due date, {date}, has passed: filing online remains."
   subject_overdue: "Overdue: {title}"
   overdue: "{count, plural, one {due # day ago, not yet marked \"Done\"} other {due # days ago, not yet marked \"Done\"}}"
   subject: "{left, plural, =0 {Today} one {Tomorrow} other {In # days}}: {title}"

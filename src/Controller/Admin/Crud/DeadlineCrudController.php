@@ -148,8 +148,10 @@ class DeadlineCrudController extends AbstractCrudController
         $marks = [];
         if ($deadline->isOverdue()) {
             $marks[] = $this->translator->trans('deadline.overdue', [], 'company');
+        } elseif ($deadline->isPaperPast()) {
+            $marks[] = $this->translator->trans('deadline.paper_past', ['date' => $deadline->getOnlineDueOn()->format('d/m/Y')], 'company');
         }
-        if ($deadline->getOnlineDueOn()) {
+        if ($deadline->getOnlineDueOn() && !$deadline->isPaperPast()) {
             $marks[] = $this->translator->trans('admin.deadline.online_short', ['date' => $deadline->getOnlineDueOn()->format('d/m/Y')], 'company');
         }
         if (!$deadline->isConfirmed()) {

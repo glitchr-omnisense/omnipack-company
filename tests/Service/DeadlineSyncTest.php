@@ -155,6 +155,70 @@ final class DeadlineSyncTest extends TestCase
         self::assertSame('Cabinet', $row->getNotes());
     }
 
+    public function testEveryCodeAndPeriodIsARowAndARepeatedOneIsSaid(): void
+    {
+        $this->answer = [
+            self::obligation('fr.is.instalment.1', '2026-12-15', period: Period::between(new \DateTimeImmutable('2026-09-01'), new \DateTimeImmutable('2027-08-31'))),
+            self::obligation('fr.is.instalment.2', '2027-03-15', period: Period::between(new \DateTimeImmutable('2026-09-01'), new \DateTimeImmutable('2027-08-31'))),
+            self::obligation('fr.is.instalment.1', '2027-12-15', period: Period::between(new \DateTimeImmutable('2027-09-01'), new \DateTimeImmutable('2028-08-31'))),
+            self::obligation('fr.is.instalment.1', '2026-12-16', period: Period::between(new \DateTimeImmutable('2026-09-01'), new \DateTimeImmutable('2027-08-31'))),
+        ];
+        $logger = new class extends \Psr\Log\AbstractLogger {
+            public array $logs = [];
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->logs[] = [$level, strtr((string) $message, array_map(static fn ($v) => (string) $v, array_combine(array_map(static fn ($k) => '{'.$k.'}', array_keys($context)), $context)))];
+            }
+        };
+        $report = (new DeadlineSync($this->obligations, $this->company, $this->persistence, $this->persistence, $logger))->sync(new \DateTimeImmutable('2026-11-30'));
+
+        self::assertSame(3, $report->added, 'same code, two periods; same period, two codes: each a row');
+        self::assertSame(['france|fr.is.instalment.1|2026-09-01/2027-08-31', 'france|fr.is.instalment.1|2027-09-01/2028-08-31', 'france|fr.is.instalment.2|2026-09-01/2027-08-31'], array_keys($this->computed()));
+        self::assertCount(1, $logger->logs, 'the repeated pair said');
+        self::assertSame('warning', $logger->logs[0][0]);
+        self::assertStringContainsString('france|fr.is.instalment.1|2026-09-01/2027-08-31 twice', $logger->logs[0][1]);
+    }
+
+    public function testTheCorporateTaxRowsAreRemindedConditionalOrNot(): void
+    {
+        $period = Period::between(new \DateTimeImmutable('2025-09-01'), new \DateTimeImmutable('2026-08-31'));
+        $this->answer = [
+            self::obligation('fr.is.instalment.1', '2026-12-15', period: $period, condition: 'Dû seulement si l\'impôt de référence dépasse 3 000 €.', form: '2571-SD'),
+            self::obligation('fr.is.balance', '2026-12-15', period: $period, form: '2572-SD'),
+            self::obligation('fr.2065', '2026-12-15', period: $period, online: '2026-12-30', form: '2065-SD'),
+        ];
+        $this->sync->sync(new \DateTimeImmutable('2026-11-30'));
+        $users = new class implements Entities {
+            public function find($id): ?object { return null; }
+            public function findAll(): array { return $this->findBy([]); }
+            public function findBy(array $criteria, ?array $orderBy = null, $limit = null, $offset = null): array
+            {
+                return [new class { public function getRoles(): array { return ['ROLE_ADMIN']; } public function getEmail(): string { return 'gestion@example.test'; } }];
+            }
+            public function findOneBy(array $criteria, ?array $orderBy = null): ?object { return null; }
+            public function count(array $criteria = []): int { return 1; }
+            public function persist($entity, bool $flush = false): void {}
+            public function remove($entity, bool $flush = false): void {}
+            public function flush(bool $autoclear = false) {}
+            public function clear(): void {}
+        };
+        $records = &$this->records;
+        $persistence = new InMemoryPersistence($records, null, ['App\\Entity\\User' => $users]);
+        $reminders = new DeadlineReminders($persistence, $persistence, new class implements MailerInterface {
+            public function send(RawMessage $message, ?Envelope $envelope = null): void {}
+        }, new \Symfony\Component\Translation\IdentityTranslator(), new RoleHierarchy([]), $this->company, [30, 7, 1]);
+
+        $due = $reminders->remind(new \DateTimeImmutable('2026-12-08'), false);
+
+        $codes = array_map(static fn (array $r) => explode('|', $r['deadline']->getObligationKey())[1], $due);
+        sort($codes);
+        self::assertSame(['fr.2065', 'fr.is.balance', 'fr.is.instalment.1'], $codes, 'every corporate tax row, the conditional instalment too: nothing filters a condition out');
+        foreach ($due as $reminder) {
+            self::assertSame(7, $reminder['days']);
+        }
+    }
+
     public function testAnObligationGoneIsRemovedUnlessDoneOrPast(): void
     {
         $this->answer = [

@@ -42,5 +42,11 @@ omnipack/company: the site's company and its deadlines, on omnisense/omnibase 7.
   savoir »; one e-mail the day after the date (`DeadlineReminders::OVERDUE`, idempotent, within the longest step),
   never daily. Before, a past deadline left the card and the reminders quietly. Translations `deadline.overdue`,
   `widget.overdue`, `reminder.subject_overdue`, `reminder.overdue`.
+- Reminders toward both dates of a deadline with a later online date: its date's steps, then - once it has gone -
+  the online date's steps still ahead, each once (`onlineRemindedDays`, new column); the e-mail says which date
+  (`reminder.subject_online`, `about_paper`, `about_online`, `paper_was`); overdue only after the online date, « échéance
+  papier passée, en ligne jusqu'au … » between (`Deadline::isPaperPast()`, `lastDueOn()`, `daysToLast()`,
+  `deadline.paper_past`). `DeadlineReminders::reminder()` gives the date kind (`PAPER`, `ONLINE`).
+- DeadlineSync logs a key a register repeats (code and period identify an obligation) instead of dropping it silently.
 - The back office: `DeadlineCrudController` (`/admin/deadlines`, open to `ROLE_ADMIN`, its **Done** action), the
   dashboard card `company_deadlines`.

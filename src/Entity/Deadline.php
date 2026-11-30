@@ -60,6 +60,10 @@ class Deadline
     #[ORM\Column(type: 'smallint', nullable: true)]
     private ?int $remindedDays = null;
 
+    /** How many days before its online date the last reminder of the online round went out, once the paper date had passed. */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private ?int $onlineRemindedDays = null;
+
     /** The register's key of a computed deadline: "<register>|<code>|<period>" ("france|fr.2072|2026"); null: typed by hand. */
     #[ORM\Column(length: 190, unique: true, nullable: true)]
     private ?string $obligationKey = null;
@@ -197,12 +201,35 @@ class Deadline
     }
 
     /**
-     * Past and not done: a one-off deadline (a computed one, or one typed by hand without « chaque année ») whose date
-     * has gone without being marked done. A yearly one is never overdue: once past, it moves on to its next date.
+     * Past and not done: a one-off deadline (a computed one, or one typed by hand without « chaque année ») whose last
+     * date - its online date when it has one, else its date - has gone without being marked done. A yearly one is
+     * never overdue: once past, it moves on to its next date.
      */
     public function isOverdue(?\DateTimeImmutable $today = null): bool
     {
-        return !$this->isDone($today) && $this->daysLeft($today) < 0;
+        return !$this->isDone($today) && $this->daysToLast($today) < 0;
+    }
+
+    /** Its date gone, its later online date still ahead (or today), not done: « échéance papier passée, en ligne jusqu'au … ». */
+    public function isPaperPast(?\DateTimeImmutable $today = null): bool
+    {
+        return null !== $this->onlineDueOn && !$this->isDone($today) && $this->daysLeft($today) < 0 && $this->daysToLast($today) >= 0;
+    }
+
+    /** Its last date: the online one when it is later, else its next date. */
+    public function lastDueOn(?\DateTimeImmutable $today = null): \DateTimeImmutable
+    {
+        $next = $this->next($today);
+
+        return null !== $this->onlineDueOn && $this->onlineDueOn > $next ? $this->onlineDueOn : $next;
+    }
+
+    /** Days from today to its last date: negative once it has gone. */
+    public function daysToLast(?\DateTimeImmutable $today = null): int
+    {
+        $today = self::day($today ?? new \DateTimeImmutable('today'));
+
+        return (int) $today->diff($this->lastDueOn($today))->format('%r%a');
     }
 
     /** Days from today to its next occurrence: 0 on the day, negative for a one-off deadline gone past. */
@@ -220,6 +247,22 @@ class Deadline
         $this->remindedDays = $days;
 
         return $this;
+    }
+
+    public function getOnlineRemindedDays(): ?int { return $this->onlineRemindedDays; }
+
+    /** A reminder of the online round went out, $days before the online date. */
+    public function remindOnline(int $days): self
+    {
+        $this->onlineRemindedDays = $days;
+
+        return $this;
+    }
+
+    /** Whether the online round's reminder of the $days step (or a closer one) already went out. */
+    public function isRemindedOnline(int $days): bool
+    {
+        return null !== $this->onlineRemindedDays && $this->onlineRemindedDays <= $days;
     }
 
     /** Whether the reminder of the $days step for $occurrence (or a closer one) already went out. */

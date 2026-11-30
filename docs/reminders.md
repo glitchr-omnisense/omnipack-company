@@ -30,8 +30,16 @@ out for that occurrence. So:
 - a day the cron did not run is caught up by one e-mail, the closest step's, not one per step
   missed;
 - a deadline typed 5 days before its date gets the 7 days' reminder at the next run;
-- an occurrence marked done gets nothing;
-- a deadline gone past and not done is **overdue**: one more e-mail the day after its date
+- a deadline with a later **online date** (a computed one: `onlineDueOn`) is reminded toward both
+  dates: the steps before its date, then - once that date has gone - before the online date, for the
+  steps that still lie ahead (shorter than the days between the two dates: with 15 days between
+  them, the 7 and 1 days' steps, not the 30 days'). Each date and step once (the online round's in
+  `onlineRemindedDays`); the two never fall on the same day. The e-mail says which date it is about
+  (« Échéance papier », « Échéance en ligne », `reminder.subject_online`) and shows the other;
+- an occurrence marked done gets nothing; a conditional one is reminded like any other (its
+  condition in the e-mail);
+- a deadline gone past its last date (the online one when it has one) and not done is **overdue**:
+  one more e-mail the day after that date
   (« En retard : … », `reminder.subject_overdue`; step `DeadlineReminders::OVERDUE`, -1), once - a
   missed run catches it up within the longest step (30 days by default), a deadline overdue for
   longer before the task first ran is not mailed (it is on the list and the card); never a daily

@@ -72,6 +72,7 @@ admin:
       condition: "Sous condition : {condition}"
       source: "Source : {url}"
 deadline:
+  paper_past: "échéance papier passée, en ligne jusqu'au {date}"
   overdue: "en retard"
   unconfirmed: "date usuelle, à confirmer"
   conditional: "sous condition"
@@ -84,6 +85,10 @@ widget:
   add: "Ajouter une échéance"
   open: "Toutes les échéances"
 reminder:
+  subject_online: "{left, plural, =0 {Aujourd'hui} one {Demain} other {Dans # jours}} (en ligne) : {title}"
+  about_online: "Échéance en ligne"
+  about_paper: "Échéance papier"
+  paper_was: "L'échéance papier, le {date}, est passée : reste la déclaration en ligne."
   subject_overdue: "En retard : {title}"
   overdue: "{count, plural, one {échue depuis # jour, pas encore marquée « Traitée »} other {échue depuis # jours, pas encore marquée « Traitée »}}"
   subject: "{left, plural, =0 {Aujourd'hui} one {Demain} other {Dans # jours}} : {title}"

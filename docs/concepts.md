@@ -42,7 +42,9 @@ year's; a one-off stays on its date and `isDone()` is true. Emptying `doneFor` r
 ### Overdue
 
 `isOverdue(?$today)`: past and not done - a one-off deadline (computed, or typed by hand without
-« chaque année ») whose date has gone. A yearly one never is: it moves on to its next date. An
+« chaque année ») whose last date has gone: its online date when it has one (`lastDueOn()`,
+`daysToLast()`), else its date. Between the two dates it is not overdue but `isPaperPast()`:
+« échéance papier passée, en ligne jusqu'au … » on the list and the card. A yearly one never is: it moves on to its next date. An
 overdue deadline stays first on the list and the dashboard card, in red, until it is marked done,
 and is mailed once the day after its date ([Reminders](reminders.md)).
 

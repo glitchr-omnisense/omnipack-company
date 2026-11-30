@@ -6,6 +6,7 @@ use Base\Company\Entity\Deadline;
 use Base\Company\Model\SyncReport;
 use Base\Contract\UnitOfWork;
 use Base\Database\Repository\Repositories;
+use Psr\Log\LoggerInterface;
 
 /**
  * The company's computed obligations (CompanyObligations) written as
@@ -32,6 +33,7 @@ class DeadlineSync
         private readonly SiteCompany $company,
         private readonly Repositories $repositories,
         private readonly UnitOfWork $unitOfWork,
+        private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -55,7 +57,12 @@ class DeadlineSync
         foreach ($obligations as $obligation) {
             $key = self::key($obligation);
             if (isset($seen[$key])) {
-                continue; // one row per key, whatever a register repeats
+                // A register's code and period identify an obligation in its answer: a repeated pair is the register's
+                // error. One row per key - the first -, and it is said, not dropped silently.
+                $this->logger?->warning('The obligation register {register} gave {key} twice: the second one ({title}, {date}) is not written.', [
+                    'register' => $obligation->source, 'key' => $key, 'title' => $obligation->title, 'date' => $obligation->dueOn->format('Y-m-d'),
+                ]);
+                continue;
             }
             $seen[$key] = true;
             $deadline = $rows[$key] ?? null;
@@ -82,7 +89,10 @@ class DeadlineSync
         return new SyncReport($added, $updated, $removed, $unchanged);
     }
 
-    /** "<register>|<code>|<period>": its date is not in it, so that a corrected date updates the row. */
+    /**
+     * "<register>|<code>|<period>": what identifies an obligation in a register's answer (omnistate: its code and its
+     * period); its date is not in it, so that a corrected date updates the row.
+     */
     public static function key(object $obligation): string
     {
         return mb_substr($obligation->source.'|'.$obligation->code.'|'.$obligation->period, 0, 190);
