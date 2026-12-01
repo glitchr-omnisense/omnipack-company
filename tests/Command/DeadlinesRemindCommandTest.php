@@ -219,6 +219,8 @@ final class DeadlinesRemindCommandTest extends TestCase
         self::assertSame(['due'], array_values(array_unique(array_filter(array_column(array_filter($days, static fn (array $day): bool => '2026-12-15' === $day['date']->format('Y-m-d')), 'state')))));
         self::assertCount(1, array_filter($days, static fn (array $day): bool => $day['today']));
         self::assertSame([], $context['months'][2]['entries'], 'the meeting of June is not in the months shown');
+        self::assertSame([true], array_column($context['months'][0]['entries'], 'listed'), 'in the list above: only marked on the calendar');
+        self::assertSame((new IdentityTranslator())->getLocale(), $context['locale'], 'the dates in the translator\'s language');
 
         $this->runOn('2026-12-01');
         self::assertCount(2, $this->sent, 'each reminder remembered: nothing more the same day');

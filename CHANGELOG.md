@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## [1.1.2] - 2026-12-01
+
+- The reminder's dates in the translator's language (`locale` in the context): the Messenger worker that renders the
+  e-mail has no request, and wrote them in English.
+- Below the calendar, only the other deadlines of the three months: those already listed at the top are marked on the
+  calendar alone (`listed` on each of `calendar()`'s entries).
+
 ## [1.1.1] - 2026-12-01
 
 - The reminder's calendar: the three months in one row of a table, centred and their tops aligned, in every mail client

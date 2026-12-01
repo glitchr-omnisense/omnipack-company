@@ -22,9 +22,9 @@
             <tr><td style="padding:10px 14px;">
                 <div style="font-size:15px;font-weight:600;line-height:1.35;">{% if item.url %}<a href="{{ item.url }}" style="color:#1c1917;text-decoration:none;">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</div>
                 <div style="margin-top:4px;font-size:14px;color:{{ item.left < 0 ? colors.late : '#57534e' }};">
-                    {{ item.on|format_date('long') }} ·
+                    {{ item.on|format_date('long', locale: locale ?? null) }} ·
                     {% if item.left < 0 %}<strong>{{ 'reminder.late'|trans({}, 'company') }}</strong>{% else %}<strong>{{ 'reminder.left'|trans({count: item.left}, 'company') }}</strong>{% endif %}
-                    {% if item.kind == 'online' %} · {{ 'reminder.online_only'|trans({}, 'company') }}{% elseif item.other %} · {{ 'reminder.online_until'|trans({date: item.other|format_date('long')}, 'company') }}{% endif %}
+                    {% if item.kind == 'online' %} · {{ 'reminder.online_only'|trans({}, 'company') }}{% elseif item.other %} · {{ 'reminder.online_until'|trans({date: item.other|format_date('long', locale: locale ?? null)}, 'company') }}{% endif %}
                 </div>
                 {% set notes = [] %}
                 {% if item.deadline.condition %}{% set notes = notes|merge(['reminder.if_concerned'|trans({}, 'company')]) %}{% endif %}
@@ -43,7 +43,7 @@
         {% for month in months %}
         <td width="33%" valign="top" style="vertical-align:top;padding:0 7px 12px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
-                <tr><td colspan="7" style="padding:0 0 6px;font-size:13px;line-height:18px;font-weight:600;text-transform:capitalize;">{{ month.month|format_date(pattern: 'MMMM y') }}</td></tr>
+                <tr><td colspan="7" style="padding:0 0 6px;font-size:13px;line-height:18px;font-weight:600;text-transform:capitalize;">{{ month.month|format_date(pattern: 'MMMM y', locale: locale ?? null) }}</td></tr>
                 <tr>{% for name in 'reminder.weekdays'|trans({}, 'company')|split(',') %}<td style="padding:0 0 2px;text-align:center;font-size:10px;color:#a8a29e;">{{ name }}</td>{% endfor %}</tr>
                 {% for week in month.weeks %}
                 <tr>
@@ -65,9 +65,10 @@
 
     <tr><td style="padding:0 28px 8px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
-            {% for month in months %}{% for entry in month.entries %}
+            {# The other deadlines of these months: those listed above are only marked on the calendar. #}
+            {% for month in months %}{% for entry in month.entries|filter(e => not e.listed) %}
             <tr>
-                <td style="padding:3px 10px 3px 0;white-space:nowrap;vertical-align:top;color:{{ colors[entry.state] }};{{ entry.state in ['due', 'late'] ? 'font-weight:700;' }}">{{ entry.date|format_date(pattern: 'd MMM') }}</td>
+                <td style="padding:3px 10px 3px 0;white-space:nowrap;vertical-align:top;color:{{ colors[entry.state] }};{{ entry.state in ['due', 'late'] ? 'font-weight:700;' }}">{{ entry.date|format_date(pattern: 'd MMM', locale: locale ?? null) }}</td>
                 <td style="padding:3px 0;vertical-align:top;color:{{ entry.state in ['past', 'done'] ? '#a8a29e' : '#1c1917' }};{{ entry.state == 'done' ? 'text-decoration:line-through;' }}">{{ entry.title }}{% if entry.online %} <span style="color:#78716c;">({{ 'reminder.online_short'|trans({}, 'company') }})</span>{% endif %}{% if entry.state == 'late' %} <strong style="color:{{ colors.late }};">· {{ 'reminder.late'|trans({}, 'company') }}</strong>{% endif %}</td>
             </tr>
             {% endfor %}{% endfor %}

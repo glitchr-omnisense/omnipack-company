@@ -204,6 +204,8 @@ class DeadlineReminders
                 'today' => $today,
                 'months' => $this->calendar($today, $due),
                 'list_url' => $this->url('admin_crud_deadlines_index'),
+                // The dates written in the translator's language: the worker that renders the e-mail has no request.
+                'locale' => $this->translator instanceof \Symfony\Contracts\Translation\LocaleAwareInterface ? $this->translator->getLocale() : null,
             ]);
         if ($from = $this->sender($site)) {
             $email->from($from);
@@ -217,7 +219,7 @@ class DeadlineReminders
      *
      * @param list<array{deadline: Deadline, kind: string, on: \DateTimeImmutable, days: int, left: int}> $due
      *
-     * @return list<array{month: \DateTimeImmutable, weeks: list<list<array{date: \DateTimeImmutable, in: bool, today: bool, state: ?string}>>, entries: list<array{date: \DateTimeImmutable, title: string, state: string, online: bool}>}>
+     * @return list<array{month: \DateTimeImmutable, weeks: list<list<array{date: \DateTimeImmutable, in: bool, today: bool, state: ?string}>>, entries: list<array{date: \DateTimeImmutable, title: string, state: string, online: bool, listed: bool}>}>
      */
     public function calendar(\DateTimeImmutable $today, array $due = []): array
     {
@@ -257,7 +259,8 @@ class DeadlineReminders
                     $date < $today => 'past',
                     default => 'coming',
                 };
-                $entries[] = ['date' => $date, 'title' => self::shortTitle($deadline->getTitle()), 'state' => $state, 'online' => $online];
+                // listed: the deadline is in the e-mail's list already, only marked on the calendar.
+                $entries[] = ['date' => $date, 'title' => self::shortTitle($deadline->getTitle()), 'state' => $state, 'online' => $online, 'listed' => isset($inMail[spl_object_id($deadline)]) && !$online];
             }
         }
         usort($entries, static fn (array $a, array $b): int => [$a['date'], $a['title']] <=> [$b['date'], $b['title']]);
