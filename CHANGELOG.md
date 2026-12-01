@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The deadlines' actions are pages of their own (omnipack/admin 2.2's `#[CrudAction]`): `Controller\Admin\Deadline\
+  MarkDone` (« Traitée »), `SyncObligations` (« Calculer les obligations »), `CheckFilings` (« Vérifier sur
+  impots.gouv »), each with the services it uses; `DeadlineCrudController` keeps the screen and its buttons. Routes,
+  addresses, tokens and permissions unchanged. Requires omnipack/admin ^2.2.
 - « Vérifier sur impots.gouv » on the deadlines' list (`Service\FilingCheck`, with omnistate/france's `TaxAccount`
   and omnisense/omnistate 1.2): the administrator signs in to the company's professional space there and then - the
   image to copy, the e-mail address and password typed on an admin form, sent once to impots.gouv.fr and kept

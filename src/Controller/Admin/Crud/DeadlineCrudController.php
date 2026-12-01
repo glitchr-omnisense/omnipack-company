@@ -2,7 +2,6 @@
 
 namespace Base\Company\Controller\Admin\Crud;
 
-use Base\Admin\Attribute\AdminAction;
 use Base\Admin\Attribute\OpenToAdmins;
 use Base\Admin\Config\Action;
 use Base\Admin\Config\Actions;
@@ -12,19 +11,12 @@ use Base\Admin\Filter\Filters;
 use Base\Company\Entity\Deadline;
 use Base\Company\Form\SirenType;
 use Base\Company\Service\CompanyObligations;
-use Base\Company\Service\DeadlineSync;
 use Base\Company\Service\FilingCheck;
 use Base\Company\Siren;
 use Base\Field\BooleanField;
 use Base\Field\DateField;
 use Base\Field\TextareaField;
 use Base\Field\TextField;
-use Omnistate\Exception\OmnistateException;
-use Omnistate\Model\SignIn;
-use Omnistate\Model\SignInChallenge;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -41,6 +33,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * official page, the date online, an unconfirmed date and a condition;
  * its notes and "Done" stay the administrator's.
  *
+ * The actions are pages of their own beside it (Base\Company\Controller\Admin\Deadline\MarkDone,
+ * SyncObligations, CheckFilings); the buttons are here.
+ *
  * With a filing register (omnistate/france), « Vérifier sur impots.gouv » reads the company's online tax
  * account as the administrator signs in to it there and then (FilingCheck): what it shows filed or paid is
  * marked done. The identifiers are posted once and kept nowhere; the sign-in's state stays in the session,
@@ -49,18 +44,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[OpenToAdmins(actions: ['markDone', 'syncObligations', 'checkFilings'])]
 class DeadlineCrudController extends AbstractCrudController
 {
-    private ?DeadlineSync $sync = null;
     private ?CompanyObligations $obligations = null;
     private ?TranslatorInterface $translator = null;
     private ?FilingCheck $filingCheck = null;
 
-    /** Where the sign-in begun waits for what the administrator types: the session, for one check. */
-    private const CHALLENGE = 'company.filing_check';
-
+    /** What decides the buttons: the obligations and the filing register there or not. */
     #[Required]
-    public function setCompanyServices(DeadlineSync $sync, CompanyObligations $obligations, TranslatorInterface $translator, FilingCheck $filingCheck): void
+    public function setCompanyServices(CompanyObligations $obligations, TranslatorInterface $translator, FilingCheck $filingCheck): void
     {
-        $this->sync = $sync;
         $this->obligations = $obligations;
         $this->translator = $translator;
         $this->filingCheck = $filingCheck;
@@ -190,89 +181,5 @@ class DeadlineCrudController extends AbstractCrudController
         }
 
         return implode(' · ', $marks);
-    }
-
-    /** The company's obligations of the next twelve months written again as deadlines (DeadlineSync). */
-    #[AdminAction('/sync')]
-    public function syncObligations(): Response
-    {
-        $report = $this->sync?->sync();
-        if (null === $report || $report->isSkipped()) {
-            $this->addFlash('warning', new TranslatableMessage('admin.deadline.sync_skipped', ['reason' => $report?->skipped ?? '-'], 'company'));
-        } else {
-            $this->addFlash('success', new TranslatableMessage('admin.deadline.synced', ['added' => $report->added, 'updated' => $report->updated, 'removed' => $report->removed], 'company'));
-        }
-
-        return $this->redirectToIndex();
-    }
-
-    /**
-     * The tax account read as the administrator signs in to it: shown, the image to copy and the two fields; posted,
-     * the deadlines it shows filed or paid marked done. One attempt a post, never retried (the account locks).
-     */
-    #[AdminAction('/check', methods: ['GET', 'POST'])]
-    public function checkFilings(Request $request): Response
-    {
-        $check = $this->filingCheck;
-        if (null === $check || !$check->isAvailable()) {
-            throw $this->createNotFoundException();
-        }
-        $session = $request->getSession();
-
-        if ($request->isMethod('POST')) {
-            $begun = $session->get(self::CHALLENGE);
-            $session->remove(self::CHALLENGE);
-            if (!\is_array($begun) || !\is_string($begun['state'] ?? null)) {
-                $this->addFlash('warning', new TranslatableMessage('admin.deadline.check_expired', [], 'company'));
-
-                return $this->redirect($this->adminUrlGenerator->setController(static::class)->setAction('checkFilings')->generateUrl());
-            }
-            $challenge = new SignInChallenge($begun['state'], \is_string($begun['image'] ?? null) ? $begun['image'] : null);
-            $signIn = new SignIn($request->request->getString('identifier'), $request->request->getString('password'), $request->request->getString('answer'));
-            $request->request->remove('password');
-            try {
-                $marked = $check->check($challenge, $signIn);
-            } catch (OmnistateException $e) {
-                $this->addFlash('warning', new TranslatableMessage('admin.deadline.check_failed', ['reason' => $e->getMessage()], 'company'));
-
-                return $this->redirectToIndex();
-            }
-            $this->addFlash('success', new TranslatableMessage('admin.deadline.checked', [
-                'count' => \count($marked),
-                'titles' => implode(', ', array_map(static fn (Deadline $d): string => $d->getTitle(), $marked)),
-            ], 'company'));
-
-            return $this->redirectToIndex();
-        }
-
-        try {
-            $challenge = $check->challenge();
-        } catch (OmnistateException $e) {
-            $this->addFlash('warning', new TranslatableMessage('admin.deadline.check_failed', ['reason' => $e->getMessage()], 'company'));
-
-            return $this->redirectToIndex();
-        }
-        $session->set(self::CHALLENGE, ['state' => $challenge->state, 'image' => $challenge->image]);
-
-        return $this->renderCrud('@Company/admin/filing_check.html.twig', [
-            'image' => $challenge->image,
-            'source' => $check->source(),
-            'back' => $this->adminUrlGenerator->setController(static::class)->setAction(Action::INDEX)->generateUrl(),
-        ]);
-    }
-
-    /** Its next occurrence handled: no reminder for it any more; a yearly deadline moves on to the next year. */
-    #[AdminAction('/{entityId}/done')]
-    public function markDone(string $entityId): Response
-    {
-        $deadline = $this->findEntity($entityId);
-        if (!$deadline instanceof Deadline) {
-            throw $this->createNotFoundException();
-        }
-        $deadline->markDone();
-        $this->unitOfWork->flush();
-        $this->addFlash('success', new TranslatableMessage('admin.deadline.marked_done', ['title' => $deadline->getTitle()], 'company'));
-
-        return $this->redirectToIndex();
     }
 }
