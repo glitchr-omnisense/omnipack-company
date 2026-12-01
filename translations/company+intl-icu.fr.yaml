@@ -97,7 +97,7 @@ deadline:
   conditional: "sous condition"
 widget:
   overdue: "{count, plural, one {en retard d'# jour} other {en retard de # jours}}"
-  sub: "{count, plural, =0 {rien à venir} one {la prochaine} other {les # prochaines}}"
+  sub: "{count, plural, =0 {rien à venir} one {une à venir} other {# à venir}}"
   left: "{count, plural, =0 {aujourd'hui} one {demain} other {dans # jours}}"
   siren: "SIREN {siren}"
   none: "Aucune échéance à venir."
