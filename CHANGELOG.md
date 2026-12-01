@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- « Vérifier sur impots.gouv » on the deadlines' list (`Service\FilingCheck`, with omnistate/france's `TaxAccount`
+  and omnisense/omnistate 1.2): the administrator signs in to the company's professional space there and then - the
+  image to copy, the e-mail address and password typed on an admin form, sent once to impots.gouv.fr and kept
+  nowhere, the sign-in's state in the session for that check alone -, and the computed deadlines the account shows
+  filed or paid are marked done. One attempt, never retried; a page that does not read as expected marks nothing.
+
 ## [1.1.2] - 2026-12-01
 
 - The reminder's dates in the translator's language (`locale` in the context): the Messenger worker that renders the

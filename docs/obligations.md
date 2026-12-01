@@ -99,3 +99,20 @@ date online, the notices, the legal basis and a link to the source.
 ```crontab
 0 8 * * *  php bin/console company:deadlines:remind -v   # syncs first
 ```
+
+## Checking on impots.gouv.fr
+
+With omnistate/france's `TaxAccount` (omnisense/omnistate 1.2), the deadlines' list has a global
+action « Vérifier sur impots.gouv » (`DeadlineCrudController::checkFilings`, `/admin/deadlines/check`).
+
+- Opened, the page asks impots.gouv.fr for a sign-in and shows its image to copy, with the e-mail
+  address and password of the company's professional space; the sign-in's state waits in the
+  session (`company.filing_check`), for that one check.
+- Posted, `Service\FilingCheck::check()` signs in once with what was typed - sent to impots.gouv.fr
+  alone, kept nowhere - reads the filings of the year before and the year after today, and marks
+  done each computed deadline whose key (`france|<code>|<period>`) the account shows filed or paid.
+  A flash says which; rows typed by hand are never touched.
+- Refused (identifiers, image, access suspended) or unreadable (a page that changed): a warning,
+  nothing marked. Never retried by the site: too many attempts suspend the account's access.
+- Without omnistate/france, or without the site's SIREN, the action is not offered
+  (`FilingCheck::isAvailable()`).
