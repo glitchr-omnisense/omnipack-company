@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## [1.1.1] - 2026-12-01
+
+- The reminder's calendar: the three months in one row of a table, centred and their tops aligned, in every mail client
+  (1.1.0 floated them, and a client could put the third one under the second).
+
 ## [1.1.0] - 2026-12-01
 
 The reminders as one short e-mail a day.

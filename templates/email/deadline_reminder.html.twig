@@ -36,24 +36,31 @@
         {% endfor %}
     </td></tr>
 
-    <tr><td style="padding:8px 22px 4px;">
+    <tr><td style="padding:8px 28px 4px;">
+        {# The three months in one row of a table, centred, their tops aligned: what every mail client keeps side by side. #}
+        <table role="presentation" width="100%" align="center" cellpadding="0" cellspacing="0" style="table-layout:fixed;max-width:500px;margin:0 auto;">
+        <tr>
         {% for month in months %}
-        <table role="presentation" cellpadding="0" cellspacing="0" align="left" style="width:180px;margin:0 3px 12px;">
-            <tr><td colspan="7" style="padding:0 0 6px;font-size:13px;font-weight:600;text-transform:capitalize;">{{ month.month|format_date(pattern: 'MMMM y') }}</td></tr>
-            <tr>{% for name in 'reminder.weekdays'|trans({}, 'company')|split(',') %}<td style="width:24px;text-align:center;font-size:10px;color:#a8a29e;">{{ name }}</td>{% endfor %}</tr>
-            {% for week in month.weeks %}
-            <tr>
-                {% for day in week %}
-                <td style="width:24px;height:24px;padding:1px;text-align:center;">
-                    {% if day.in %}
-                    <div style="width:22px;height:22px;line-height:22px;margin:0 auto;border-radius:11px;font-size:11px;{{ day.state ? 'background:' ~ backgrounds[day.state] ~ ';color:' ~ colors[day.state] ~ ';font-weight:700;' : 'color:#57534e;' }}{{ day.today ? 'box-shadow:inset 0 0 0 1.5px #1c1917;' }}">{{ day.date|date('j') }}</div>
-                    {% endif %}
-                </td>
+        <td width="33%" valign="top" style="vertical-align:top;padding:0 7px 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;">
+                <tr><td colspan="7" style="padding:0 0 6px;font-size:13px;line-height:18px;font-weight:600;text-transform:capitalize;">{{ month.month|format_date(pattern: 'MMMM y') }}</td></tr>
+                <tr>{% for name in 'reminder.weekdays'|trans({}, 'company')|split(',') %}<td style="padding:0 0 2px;text-align:center;font-size:10px;color:#a8a29e;">{{ name }}</td>{% endfor %}</tr>
+                {% for week in month.weeks %}
+                <tr>
+                    {% for day in week %}
+                    <td style="height:22px;padding:1px 0;text-align:center;">
+                        {% if day.in %}
+                        <div style="width:20px;height:20px;line-height:20px;margin:0 auto;border-radius:10px;font-size:11px;{{ day.state ? 'background:' ~ backgrounds[day.state] ~ ';color:' ~ colors[day.state] ~ ';font-weight:700;' : 'color:#57534e;' }}{{ day.today ? 'box-shadow:inset 0 0 0 1.5px #1c1917;' }}">{{ day.date|date('j') }}</div>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
                 {% endfor %}
-            </tr>
-            {% endfor %}
-        </table>
+            </table>
+        </td>
         {% endfor %}
+        </tr>
+        </table>
     </td></tr>
 
     <tr><td style="padding:0 28px 8px;">
