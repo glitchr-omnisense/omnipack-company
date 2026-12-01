@@ -29,6 +29,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * the online date for the steps still ahead. Gone past its last date and not
  * done, it is overdue: one more e-mail the day after, once. An occurrence
  * marked done is reminded no more; a conditional one is reminded as any.
+ * Whatever is due on a run goes out in one e-mail to each recipient, named
+ * after the site (its title and logo), with the calendar of the previous,
+ * current and next months.
  */
 class DeadlineReminders
 {
@@ -74,11 +77,12 @@ class DeadlineReminders
             return $due;
         }
 
-        $recipients = $this->recipients();
+        // One e-mail a run and a recipient: every reminder due, the most urgent first, and the calendar around today.
+        usort($due, static fn (array $a, array $b): int => [$a['left'] >= 0, $a['left']] <=> [$b['left'] >= 0, $b['left']]);
+        foreach ($this->recipients() as $address) {
+            $this->mail($address, $due, $today);
+        }
         foreach ($due as $reminder) {
-            foreach ($recipients as $address) {
-                $this->mail($address, $reminder);
-            }
             $deadline = $reminder['deadline'];
             if (self::ONLINE === $reminder['kind']) {
                 $deadline->remindOnline($reminder['days']);
@@ -155,54 +159,195 @@ class DeadlineReminders
         return array_values($addresses);
     }
 
-    /** @param array{deadline: Deadline, kind: string, on: \DateTimeImmutable, days: int, left: int} $reminder */
-    private function mail(string $to, array $reminder): void
+    /**
+     * The e-mail of a run: the site it comes from (its name and logo), what is due, and the calendar of the previous,
+     * current and next months.
+     *
+     * @param list<array{deadline: Deadline, kind: string, on: \DateTimeImmutable, days: int, left: int}> $due
+     */
+    private function mail(string $to, array $due, \DateTimeImmutable $today): void
     {
-        $deadline = $reminder['deadline'];
+        $site = $this->siteName();
+        $first = $due[0];
+        $title = self::shortTitle($first['deadline']->getTitle());
         $subject = match (true) {
-            self::OVERDUE === $reminder['days'] => $this->translator->trans('reminder.subject_overdue', ['title' => $deadline->getTitle()], 'company'),
-            self::ONLINE === $reminder['kind'] => $this->translator->trans('reminder.subject_online', ['title' => $deadline->getTitle(), 'left' => $reminder['left']], 'company'),
-            default => $this->translator->trans('reminder.subject', ['title' => $deadline->getTitle(), 'left' => $reminder['left']], 'company'),
+            \count($due) > 1 => $this->translator->trans('reminder.subject_many', ['count' => \count($due), 'title' => $title, 'others' => \count($due) - 1], 'company'),
+            self::OVERDUE === $first['days'] => $this->translator->trans('reminder.subject_overdue', ['title' => $title], 'company'),
+            self::ONLINE === $first['kind'] => $this->translator->trans('reminder.subject_online', ['title' => $title, 'left' => $first['left']], 'company'),
+            default => $this->translator->trans('reminder.subject', ['title' => $title, 'left' => $first['left']], 'company'),
         };
+        if (null !== $site) {
+            $subject = '['.$site.'] '.$subject;
+        }
+
+        $own = $this->company->siren();
+        $items = [];
+        foreach ($due as $reminder) {
+            $deadline = $reminder['deadline'];
+            $items[] = $reminder + [
+                'title' => self::shortTitle($deadline->getTitle()),
+                // The other date: the paper one when this is about the online date, the online one otherwise.
+                'other' => self::ONLINE === $reminder['kind'] ? $deadline->getDueOn() : $deadline->getOnlineDueOn(),
+                'siren' => null !== $deadline->getSiren() && $deadline->getSiren() !== $own ? Siren::format($deadline->getSiren()) : null,
+                'url' => $this->url('admin_crud_deadlines_edit', ['entityId' => $deadline->getId()]),
+            ];
+        }
+
         $email = (new TemplatedEmail())
             ->to(new Address($to))
             ->subject($subject)
             ->htmlTemplate('@Company/email/deadline_reminder.html.twig')
             ->context([
                 'subject' => $subject,
-                'deadline' => $deadline,
-                'on' => $reminder['on'],
-                'kind' => $reminder['kind'],
-                // The other date: the paper one when this is about the online date, the online one otherwise.
-                'other' => self::ONLINE === $reminder['kind'] ? $deadline->getDueOn() : $deadline->getOnlineDueOn(),
-                'left' => $reminder['left'],
-                'siren' => Siren::format($deadline->getSiren() ?? $this->company->siren()),
-                'own' => null === $deadline->getSiren() || $deadline->getSiren() === $this->company->siren(),
-                'url' => $this->url($deadline),
+                'site' => ['name' => $site, 'logo' => $this->setting('base.settings.logo.email', 'base.settings.logo')],
+                'items' => $items,
+                'today' => $today,
+                'months' => $this->calendar($today, $due),
+                'list_url' => $this->url('admin_crud_deadlines_index'),
             ]);
-        if ($from = $this->sender()) {
+        if ($from = $this->sender($site)) {
             $email->from($from);
         }
         $this->mailer->send($email);
     }
 
-    /** omnibase's mail sender (the settings page's base.settings.mail), else MAILER_CONTACT. */
-    private function sender(): ?Address
+    /**
+     * The previous, current and next months, Monday first, each day with the deadlines that fall on it, and the list
+     * of those deadlines in date order. A day's state: due (in this e-mail), late (gone, not done), done, past, coming.
+     *
+     * @param list<array{deadline: Deadline, kind: string, on: \DateTimeImmutable, days: int, left: int}> $due
+     *
+     * @return list<array{month: \DateTimeImmutable, weeks: list<list<array{date: \DateTimeImmutable, in: bool, today: bool, state: ?string}>>, entries: list<array{date: \DateTimeImmutable, title: string, state: string, online: bool}>}>
+     */
+    public function calendar(\DateTimeImmutable $today, array $due = []): array
     {
-        $mail = $this->settings?->getScalar('base.settings.mail');
-        if (\is_string($mail) && '' !== $mail) {
-            $name = $this->settings->getScalar('base.settings.mail.name');
-
-            return new Address($mail, \is_string($name) ? $name : '');
+        $today = $today->setTime(0, 0);
+        $start = $today->modify('first day of last month');
+        $end = $today->modify('last day of next month');
+        $inMail = [];
+        foreach ($due as $reminder) {
+            $inMail[spl_object_id($reminder['deadline'])] = true;
         }
 
-        return $this->from ? Address::create($this->from) : null;
+        $entries = [];
+        foreach ($this->repositories->of(Deadline::class)->findAll() as $deadline) {
+            $dates = [];
+            if ($deadline->isYearly()) {
+                for ($date = $deadline->getDueOn(); $date <= $end; $date = $date->modify('+1 year')) {
+                    if ($date >= $start) {
+                        $dates[] = [$date, false];
+                    }
+                }
+            } else {
+                $dates[] = [$deadline->getDueOn(), false];
+            }
+            if (null !== $online = $deadline->getOnlineDueOn()) {
+                $dates[] = [$online, true];
+            }
+            foreach ($dates as [$date, $online]) {
+                if ($date < $start || $date > $end) {
+                    continue;
+                }
+                $done = null !== $deadline->getDoneFor() && $deadline->getDoneFor()->format('Y-m-d') === ($online ? $deadline->getDueOn() : $date)->format('Y-m-d');
+                $state = match (true) {
+                    $done => 'done',
+                    isset($inMail[spl_object_id($deadline)]) && $date >= $today => 'due',
+                    $date < $today && !$deadline->isYearly() && $deadline->isOverdue($today) => 'late',
+                    isset($inMail[spl_object_id($deadline)]) => 'late',
+                    $date < $today => 'past',
+                    default => 'coming',
+                };
+                $entries[] = ['date' => $date, 'title' => self::shortTitle($deadline->getTitle()), 'state' => $state, 'online' => $online];
+            }
+        }
+        usort($entries, static fn (array $a, array $b): int => [$a['date'], $a['title']] <=> [$b['date'], $b['title']]);
+
+        $rank = ['late' => 5, 'due' => 4, 'coming' => 3, 'done' => 2, 'past' => 1];
+        $months = [];
+        for ($month = $start; $month <= $end; $month = $month->modify('first day of next month')) {
+            $byDay = [];
+            foreach ($entries as $entry) {
+                if ($entry['date']->format('Y-m') === $month->format('Y-m')) {
+                    $day = $entry['date']->format('Y-m-d');
+                    if (!isset($byDay[$day]) || $rank[$entry['state']] > $rank[$byDay[$day]]) {
+                        $byDay[$day] = $entry['state'];
+                    }
+                }
+            }
+            $weeks = [];
+            $day = $month->modify('monday this week');
+            $last = $month->modify('last day of this month')->modify('sunday this week');
+            while ($day <= $last) {
+                $week = [];
+                for ($i = 0; $i < 7; ++$i, $day = $day->modify('+1 day')) {
+                    $in = $day->format('Y-m') === $month->format('Y-m');
+                    $week[] = ['date' => $day, 'in' => $in, 'today' => $day == $today, 'state' => $in ? ($byDay[$day->format('Y-m-d')] ?? null) : null];
+                }
+                $weeks[] = $week;
+            }
+            $months[] = ['month' => $month, 'weeks' => $weeks];
+        }
+
+        return array_map(static fn (array $month): array => $month + ['entries' => array_values(array_filter($entries, static fn (array $entry): bool => $entry['date']->format('Y-m') === $month['month']->format('Y-m')))], $months);
     }
 
-    private function url(Deadline $deadline): ?string
+    /** A deadline's title without its references in brackets: « Acompte d'IS 1 sur 4 (relevé n° 2571) » reads « Acompte d'IS 1 sur 4 ». */
+    public static function shortTitle(string $title): string
+    {
+        $short = trim((string) preg_replace(['/\s*\([^()]*\)/u', '/\s+-\s+/u'], ['', ' - '], $title), " \t-");
+
+        return '' === $short ? $title : $short;
+    }
+
+    /** The site as the e-mail names it: the e-mail's or the site's title in the settings, else the company's name. */
+    private function siteName(): ?string
+    {
+        $title = $this->setting('base.settings.title.email', 'base.settings.title');
+        if (null !== $title) {
+            return $title;
+        }
+        try {
+            $identity = $this->company->identity();
+        } catch (\Throwable) {
+            $identity = null;
+        }
+
+        return null !== $identity && '' !== (string) $identity->legalName ? (string) $identity->legalName : null;
+    }
+
+    private function setting(string ...$paths): ?string
+    {
+        foreach ($paths as $path) {
+            $value = $this->settings?->getScalar($path);
+            if (\is_string($value) && '' !== trim($value)) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    /** omnibase's mail sender (the settings page's base.settings.mail), else MAILER_CONTACT; named after the site unless the settings name it. */
+    private function sender(?string $site = null): ?Address
+    {
+        $name = $this->setting('base.settings.mail.name') ?? $site ?? '';
+        $mail = $this->setting('base.settings.mail');
+        if (null !== $mail) {
+            return new Address($mail, $name);
+        }
+        if (!$this->from) {
+            return null;
+        }
+        $from = Address::create($this->from);
+
+        return '' === $from->getName() && '' !== $name ? new Address($from->getAddress(), $name) : $from;
+    }
+
+    /** @param array<string, mixed> $parameters */
+    private function url(string $route, array $parameters = []): ?string
     {
         try {
-            return $this->urls?->generate('admin_crud_deadlines_edit', ['entityId' => $deadline->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
+            return $this->urls?->generate($route, $parameters, UrlGeneratorInterface::ABSOLUTE_URL);
         } catch (\Throwable) {
             return null; // the back office's routes not loaded
         }

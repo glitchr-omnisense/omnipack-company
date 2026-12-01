@@ -10,13 +10,16 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /** The company's legal and tax obligations of the next twelve months written as deadlines (omnisense/omnistate): cron, daily - company:deadlines:remind runs it first. */
 #[AsCommand(name: 'company:deadlines:sync', description: 'Write the company\'s legal and tax obligations of the next twelve months as deadlines')]
 final class DeadlinesSyncCommand extends Command
 {
-    public function __construct(private readonly DeadlineSync $sync)
-    {
+    public function __construct(
+        private readonly DeadlineSync $sync,
+        #[Autowire('%base.opening_hours.timezone%')] private readonly string $timezone = 'Europe/Paris',
+    ) {
         parent::__construct();
     }
 
@@ -28,7 +31,7 @@ final class DeadlinesSyncCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $today = $input->getOption('date') ? \DateTimeImmutable::createFromFormat('!Y-m-d', $input->getOption('date')) : new \DateTimeImmutable('today');
+        $today = $input->getOption('date') ? \DateTimeImmutable::createFromFormat('!Y-m-d', $input->getOption('date')) : DeadlinesRemindCommand::today($this->timezone);
         if (false === $today) {
             $io->error('--date is a day written Y-m-d.');
 

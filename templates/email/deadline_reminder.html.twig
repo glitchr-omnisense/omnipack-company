@@ -1,32 +1,75 @@
-{# Base\Company\Service\DeadlineReminders: one deadline coming, to an administrator. #}
+{# Base\Company\Service\DeadlineReminders: what is due, in one e-mail to an administrator, with the months around today. #}
+{%- set colors = {due: '#b45309', late: '#b91c1c', done: '#15803d', past: '#a8a29e', coming: '#1c1917'} -%}
+{%- set backgrounds = {due: '#fde68a', late: '#fecaca', done: '#bbf7d0', past: '#e7e5e4', coming: '#e0e7ff'} -%}
 <!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>{{ subject }}</title></head>
-<body style="margin:0;padding:24px;background:#f5f5f4;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1917;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:8px;">
-    <tr><td style="padding:24px 28px;">
-        <p style="margin:0 0 8px;font-size:13px;color:#78716c;">{{ 'reminder.eyebrow'|trans({}, 'company') }}</p>
-        <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">{{ deadline.title }}</h1>
-        {% if left < 0 %}
-        <p style="margin:0 0 6px;padding:8px 12px;border-radius:6px;background:#fee2e2;font-size:15px;color:#991b1b;"><strong>{{ on|format_date('full') }}</strong> · {{ 'reminder.overdue'|trans({count: -left}, 'company') }}</p>
-        {% else %}
-        {% if kind == 'online' %}<p style="margin:0 0 4px;font-size:13px;color:#57534e;">{{ 'reminder.about_online'|trans({}, 'company') }}</p>{% elseif other %}<p style="margin:0 0 4px;font-size:13px;color:#57534e;">{{ 'reminder.about_paper'|trans({}, 'company') }}</p>{% endif %}
-        <p style="margin:0 0 6px;font-size:15px;"><strong>{{ on|format_date('full') }}</strong> · {{ 'reminder.left'|trans({count: left}, 'company') }}</p>
-        {% endif %}
-        {% if kind == 'online' %}<p style="margin:0 0 6px;font-size:14px;color:#57534e;">{{ 'reminder.paper_was'|trans({date: other|format_date('long')}, 'company') }}</p>{% endif %}
-        {% if siren %}<p style="margin:0 0 6px;font-size:14px;color:#57534e;">{{ (own ? 'reminder.own' : 'reminder.company')|trans({siren: siren}, 'company') }}</p>{% endif %}
-        {% if deadline.yearly %}<p style="margin:0 0 6px;font-size:14px;color:#57534e;">{{ 'reminder.yearly'|trans({}, 'company') }}</p>{% endif %}
-        {% if deadline.office %}<p style="margin:0 0 6px;font-size:14px;color:#57534e;">{{ 'reminder.office'|trans({office: deadline.office}, 'company') }}</p>{% endif %}
-        {% if deadline.form %}<p style="margin:0 0 6px;font-size:14px;color:#57534e;">{{ 'reminder.form'|trans({form: deadline.form}, 'company') }}</p>{% endif %}
-        {% if deadline.onlineDueOn and kind != 'online' %}<p style="margin:0 0 6px;font-size:14px;color:#57534e;">{{ 'reminder.online'|trans({date: deadline.onlineDueOn|format_date('long')}, 'company') }}</p>{% endif %}
-        {% if not deadline.confirmed %}<p style="margin:12px 0 6px;padding:8px 12px;border-radius:6px;background:#fef3c7;font-size:14px;">{{ 'reminder.unconfirmed'|trans({}, 'company') }}</p>{% endif %}
-        {% if deadline.condition %}<p style="margin:12px 0 6px;padding:8px 12px;border-radius:6px;background:#e0f2fe;font-size:14px;">{{ 'reminder.condition'|trans({condition: deadline.condition}, 'company') }}</p>{% endif %}
-        {% if deadline.registerNote %}<p style="margin:12px 0 6px;font-size:13px;color:#57534e;">{{ 'reminder.register_note'|trans({note: deadline.registerNote}, 'company') }}</p>{% endif %}
-        {% if deadline.legalBasis %}<p style="margin:0 0 6px;font-size:12px;color:#78716c;">{{ 'reminder.legal_basis'|trans({basis: deadline.legalBasis}, 'company') }}</p>{% endif %}
-        {% if deadline.sourceUrl %}<p style="margin:0 0 6px;font-size:14px;"><a href="{{ deadline.sourceUrl }}" style="color:#1d4ed8;">{{ 'reminder.source'|trans({}, 'company') }}</a></p>{% endif %}
-        {% if deadline.notes %}<p style="margin:16px 0 0;font-size:14px;white-space:pre-line;">{{ deadline.notes }}</p>{% endif %}
-        {% if url %}<p style="margin:20px 0 0;"><a href="{{ url }}" style="display:inline-block;padding:10px 16px;border-radius:6px;background:#1c1917;color:#ffffff;text-decoration:none;font-size:14px;">{{ 'reminder.open'|trans({}, 'company') }}</a></p>{% endif %}
-        <p style="margin:20px 0 0;font-size:12px;color:#a8a29e;">{{ 'reminder.why'|trans({}, 'company') }}</p>
+<html lang="{{ app.request.locale ?? 'fr' }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:24px 12px;background:#f5f5f4;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1917;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:10px;">
+    {% if site.name or site.logo %}
+    <tr><td style="padding:20px 28px;border-bottom:1px solid #e7e5e4;">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+            {% if site.logo %}<td style="padding-right:12px;vertical-align:middle;"><img src="{{ embed(site.logo) }}" alt="" style="display:block;max-height:40px;max-width:160px;width:auto;"></td>{% endif %}
+            {% if site.name %}<td style="vertical-align:middle;font-size:17px;font-weight:600;">{{ site.name }}</td>{% endif %}
+        </tr></table>
+    </td></tr>
+    {% endif %}
+
+    <tr><td style="padding:24px 28px 8px;">
+        <h1 style="margin:0 0 16px;font-size:19px;line-height:1.3;">{{ 'reminder.heading'|trans({count: items|length}, 'company') }}</h1>
+        {% for item in items %}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px;border-left:4px solid {{ item.left < 0 ? colors.late : colors.due }};background:#fafaf9;border-radius:6px;">
+            <tr><td style="padding:10px 14px;">
+                <div style="font-size:15px;font-weight:600;line-height:1.35;">{% if item.url %}<a href="{{ item.url }}" style="color:#1c1917;text-decoration:none;">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</div>
+                <div style="margin-top:4px;font-size:14px;color:{{ item.left < 0 ? colors.late : '#57534e' }};">
+                    {{ item.on|format_date('long') }} ·
+                    {% if item.left < 0 %}<strong>{{ 'reminder.late'|trans({}, 'company') }}</strong>{% else %}<strong>{{ 'reminder.left'|trans({count: item.left}, 'company') }}</strong>{% endif %}
+                    {% if item.kind == 'online' %} · {{ 'reminder.online_only'|trans({}, 'company') }}{% elseif item.other %} · {{ 'reminder.online_until'|trans({date: item.other|format_date('long')}, 'company') }}{% endif %}
+                </div>
+                {% set notes = [] %}
+                {% if item.deadline.condition %}{% set notes = notes|merge(['reminder.if_concerned'|trans({}, 'company')]) %}{% endif %}
+                {% if not item.deadline.confirmed %}{% set notes = notes|merge(['reminder.to_confirm'|trans({}, 'company')]) %}{% endif %}
+                {% if item.siren %}{% set notes = notes|merge(['reminder.for_company'|trans({siren: item.siren}, 'company')]) %}{% endif %}
+                {% if notes %}<div style="margin-top:4px;font-size:12px;color:#78716c;">{{ notes|join(' · ') }}</div>{% endif %}
+            </td></tr>
+        </table>
+        {% endfor %}
+    </td></tr>
+
+    <tr><td style="padding:8px 22px 4px;">
+        {% for month in months %}
+        <table role="presentation" cellpadding="0" cellspacing="0" align="left" style="width:180px;margin:0 3px 12px;">
+            <tr><td colspan="7" style="padding:0 0 6px;font-size:13px;font-weight:600;text-transform:capitalize;">{{ month.month|format_date(pattern: 'MMMM y') }}</td></tr>
+            <tr>{% for name in 'reminder.weekdays'|trans({}, 'company')|split(',') %}<td style="width:24px;text-align:center;font-size:10px;color:#a8a29e;">{{ name }}</td>{% endfor %}</tr>
+            {% for week in month.weeks %}
+            <tr>
+                {% for day in week %}
+                <td style="width:24px;height:24px;padding:1px;text-align:center;">
+                    {% if day.in %}
+                    <div style="width:22px;height:22px;line-height:22px;margin:0 auto;border-radius:11px;font-size:11px;{{ day.state ? 'background:' ~ backgrounds[day.state] ~ ';color:' ~ colors[day.state] ~ ';font-weight:700;' : 'color:#57534e;' }}{{ day.today ? 'box-shadow:inset 0 0 0 1.5px #1c1917;' }}">{{ day.date|date('j') }}</div>
+                    {% endif %}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </table>
+        {% endfor %}
+    </td></tr>
+
+    <tr><td style="padding:0 28px 8px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+            {% for month in months %}{% for entry in month.entries %}
+            <tr>
+                <td style="padding:3px 10px 3px 0;white-space:nowrap;vertical-align:top;color:{{ colors[entry.state] }};{{ entry.state in ['due', 'late'] ? 'font-weight:700;' }}">{{ entry.date|format_date(pattern: 'd MMM') }}</td>
+                <td style="padding:3px 0;vertical-align:top;color:{{ entry.state in ['past', 'done'] ? '#a8a29e' : '#1c1917' }};{{ entry.state == 'done' ? 'text-decoration:line-through;' }}">{{ entry.title }}{% if entry.online %} <span style="color:#78716c;">({{ 'reminder.online_short'|trans({}, 'company') }})</span>{% endif %}{% if entry.state == 'late' %} <strong style="color:{{ colors.late }};">· {{ 'reminder.late'|trans({}, 'company') }}</strong>{% endif %}</td>
+            </tr>
+            {% endfor %}{% endfor %}
+        </table>
+    </td></tr>
+
+    <tr><td style="padding:12px 28px 24px;">
+        {% if list_url %}<a href="{{ list_url }}" style="display:inline-block;padding:10px 16px;border-radius:6px;background:#1c1917;color:#ffffff;text-decoration:none;font-size:14px;">{{ 'reminder.open_all'|trans({}, 'company') }}</a>{% endif %}
+        <p style="margin:16px 0 0;font-size:12px;color:#a8a29e;">{{ 'reminder.why'|trans({}, 'company') }}</p>
     </td></tr>
 </table>
 </body>

@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## [1.1.0] - 2026-12-01
+
+The reminders as one short e-mail a day.
+
+- Whatever is due on a run goes out in **one e-mail** to each administrator, the most urgent first (overdue, then the
+  closest), instead of one e-mail per deadline. Each deadline is still remembered per step as before: no more e-mails,
+  no fewer.
+- The e-mail **names the site**: its title in the subject (« [Atelier Exemple] Dans 7 jours : … »), the sender named
+  after it (unless `base.settings.mail.name` names it), its logo and title at the top - the e-mail's or the site's in the
+  settings (`base.settings.title.email`, `base.settings.title`, `base.settings.logo.email`, `base.settings.logo`), else
+  the company's name from the register.
+- A **calendar** of the previous, current and next months (`DeadlineReminders::calendar()`): each day with a deadline
+  coloured by its state (due, overdue, done, past, coming), today circled, the month's deadlines listed below.
+- Plainer and shorter: titles without their references in brackets (`DeadlineReminders::shortTitle()`: « Acompte d'IS
+  1 sur 4 (relevé d'acompte n° 2571) » reads « Acompte d'IS 1 sur 4 »), one line of date and days left, « si vous êtes
+  concerné » and « date habituelle, à confirmer » where they apply; the legal basis, form, office, register note and
+  source stay on the deadline's page in the back office. A new subject for several deadlines
+  (`reminder.subject_many`); the keys `reminder.eyebrow`, `own`, `company`, `yearly`, `office`, `form`, `online`,
+  `unconfirmed`, `condition`, `legal_basis`, `source`, `open`, `register_note`, `about_online`, `about_paper`,
+  `paper_was` and `overdue` are gone.
+- `company:deadlines:remind` and `company:deadlines:sync` count from the **site's date** (`base.opening_hours.timezone`,
+  `DeadlinesRemindCommand::today()`), not PHP's: omnibridge/symfony sets PHP's zone to UTC, which in Paris is the day
+  before until 1:00, so a run at midnight counted one day too many.
+
 ## [1.0.0] - 2026-11-30
 
 omnipack/company: the site's company and its deadlines, on omnisense/omnibase 7.1 or later and omnipack/admin 2.1.
