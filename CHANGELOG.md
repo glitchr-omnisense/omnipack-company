@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [1.2.0]
 
 - The deadlines' actions are pages of their own (omnipack/admin 2.2's `#[CrudAction]`): `Controller\Admin\Deadline\
   MarkDone` (« Traitée »), `SyncObligations` (« Calculer les obligations »), `CheckFilings` (« Vérifier sur
