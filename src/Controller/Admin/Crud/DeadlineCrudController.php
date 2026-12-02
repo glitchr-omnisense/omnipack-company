@@ -8,6 +8,7 @@ use Base\Admin\Config\Actions;
 use Base\Admin\Config\Crud;
 use Base\Admin\Controller\AbstractCrudController;
 use Base\Admin\Filter\Filters;
+use Base\Company\Deadline\DeadlineDocumentsInterface;
 use Base\Company\Entity\Deadline;
 use Base\Company\Form\SirenType;
 use Base\Company\Service\CompanyObligations;
@@ -17,6 +18,8 @@ use Base\Field\BooleanField;
 use Base\Field\DateField;
 use Base\Field\TextareaField;
 use Base\Field\TextField;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -40,6 +43,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * account as the administrator signs in to it there and then (FilingCheck): what it shows filed or paid is
  * marked done. The identifiers are posted once and kept nowhere; the sign-in's state stays in the session,
  * for that check alone.
+ *
+ * Other packages' documents of a deadline (Base\Company\Deadline\DeadlineDocumentsInterface): one button each on
+ * the deadline's page, after « Modifier » and « Traitée », and a discreet icon on its row of the list opening that
+ * page. Without any, both are as they were.
  */
 #[OpenToAdmins(actions: ['markDone', 'syncObligations', 'checkFilings'])]
 class DeadlineCrudController extends AbstractCrudController
@@ -47,6 +54,8 @@ class DeadlineCrudController extends AbstractCrudController
     private ?CompanyObligations $obligations = null;
     private ?TranslatorInterface $translator = null;
     private ?FilingCheck $filingCheck = null;
+    /** @var iterable<DeadlineDocumentsInterface> */
+    private iterable $documents = [];
 
     /** What decides the buttons: the obligations and the filing register there or not. */
     #[Required]
@@ -55,6 +64,13 @@ class DeadlineCrudController extends AbstractCrudController
         $this->obligations = $obligations;
         $this->translator = $translator;
         $this->filingCheck = $filingCheck;
+    }
+
+    /** The providers of documents of a deadline (tagged company.deadline_documents). */
+    #[Required]
+    public function setDeadlineDocuments(#[AutowireIterator(DeadlineDocumentsInterface::TAG)] iterable $documents): void
+    {
+        $this->documents = $documents;
     }
 
     public static function getEntityFqcn(): string
@@ -98,7 +114,58 @@ class DeadlineCrudController extends AbstractCrudController
                 ->linkToCrudAction('checkFilings'));
         }
 
+        // A row with documents: an icon opening its page, where they are.
+        if ($this->hasDocumentProviders()) {
+            $actions->add(Actions::PAGE_INDEX, Action::new('documents', '@company.admin.deadline.documents', 'fa-solid fa-paperclip')
+                ->linkToCrudAction(Action::DETAIL)
+                ->displayIf(fn (mixed $deadline): bool => $deadline instanceof Deadline && $this->supported($deadline)));
+        }
+
         return $actions;
+    }
+
+    /** The deadline's page: its documents' buttons added once it is known (the actions are configured before). */
+    protected function renderCrud(string $template, array $parameters): Response
+    {
+        if ('@Admin/crud/detail.html.twig' === $template && ($parameters['entity'] ?? null) instanceof Deadline && ($parameters['actions'] ?? null) instanceof Actions) {
+            $this->addDocumentActions($parameters['actions'], $parameters['entity']);
+        }
+
+        return parent::renderCrud($template, $parameters);
+    }
+
+    /** One button per document of the providers supporting the deadline, after the page's own. */
+    private function addDocumentActions(Actions $actions, Deadline $deadline): void
+    {
+        $n = 0;
+        foreach ($this->documents as $provider) {
+            if (!$provider->supports($deadline)) {
+                continue;
+            }
+            foreach ($provider->documents($deadline) as $document) {
+                $actions->add(Actions::PAGE_DETAIL, Action::new('document'.$n++, $document->label, $document->icon)->linkToUrl($document->url));
+            }
+        }
+    }
+
+    private function hasDocumentProviders(): bool
+    {
+        foreach ($this->documents as $provider) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private function supported(Deadline $deadline): bool
+    {
+        foreach ($this->documents as $provider) {
+            if ($provider->supports($deadline)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function configureFields(string $pageName): iterable

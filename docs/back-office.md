@@ -25,6 +25,63 @@ is reopened), the notes. Listed by date; filters on every year and the date. The
 `company` domain's (`admin.deadline.*`), the screen's name the `entities` domain's
 (`company.deadline`).
 
+### Documents of a deadline
+
+Another package attaches documents to a deadline - a return's worksheet, the statements to send - by registering a
+service implementing `Base\Company\Deadline\DeadlineDocumentsInterface` (autoconfigured: tagged
+`company.deadline_documents`):
+
+```php
+interface DeadlineDocumentsInterface
+{
+    public function supports(Deadline $deadline): bool;            // asked for each row of the list: keep it cheap
+    /** @return list<DeadlineDocument> */
+    public function documents(Deadline $deadline): array;          // asked on the deadline's page
+}
+
+final readonly class DeadlineDocument
+{
+    public function __construct(
+        public TranslatableInterface|string $label,   // words, '@domain.key', or a TranslatableMessage
+        public string $url,
+        public string $icon = 'fa-solid fa-file-lines',
+    ) {}
+}
+```
+
+Each document is a button on the deadline's page, after « Modifier » and « Traitée », in the providers' order; a
+deadline some provider supports gets a discreet icon on its row of the list (« Documents », `fa-solid fa-paperclip`)
+opening that page. The label is translated as every action label of the back office: a string naming its domain
+(`'@estate.tax.worksheet'`) or a `TranslatableInterface`; plain words are shown as they are. The addresses are the
+provider's - its pages guard themselves. Without any provider, the list and the page are unchanged.
+
+```php
+namespace Base\Estate\Tax;
+
+final class TaxDeadlineDocuments implements DeadlineDocumentsInterface
+{
+    public function __construct(private AdminUrlGenerator $urls) {}
+
+    public function supports(Deadline $deadline): bool
+    {
+        return str_starts_with((string) $deadline->getObligationKey(), 'france|fr.2072|');
+    }
+
+    public function documents(Deadline $deadline): array
+    {
+        $year = (int) explode('|', (string) $deadline->getObligationKey())[2];
+
+        return [new DeadlineDocument(
+            new TranslatableMessage('tax.worksheet', ['year' => $year], 'estate'),
+            $this->urls->setController(OrganisationCrudController::class)->setAction('taxReturn')->set('year', $year)->generateUrl(),
+            'fa-solid fa-file-invoice',
+        )];
+    }
+}
+```
+
+A package where omnipack/company is optional registers it only when `interface_exists(DeadlineDocumentsInterface::class)`.
+
 ## The dashboard card
 
 `company_deadlines` (`Base\Company\Admin\Widget\NextDeadlinesWidgetType`, in the "+ Add widget"

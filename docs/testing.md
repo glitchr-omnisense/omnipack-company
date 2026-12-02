@@ -53,6 +53,10 @@ OK (49 tests, 229 assertions)
   condition, the legal basis and the source.
 - `tests/Controller/CrudRequiredFieldsTest.php` - on omnipack/admin's `CrudFieldsTestCase`:
   the title and the date required, the SIREN, the date handled and the notes optional.
+- `tests/Controller/DeadlineDocumentsTest.php` - a fixture `DeadlineDocumentsInterface`: its documents are buttons on
+  the page of the deadline it supports (label, address, icon, after the page's own), none on another; the row of a
+  supported deadline has the « Documents » icon opening its page; without a provider the list and the page keep their
+  actions; the interface autoconfigured with the tag `company.deadline_documents`.
 
 The tests need no database: the persistence is in memory (`tests/InMemoryPersistence.php`,
 the core's `UnitOfWork` and `Repositories` over arrays).

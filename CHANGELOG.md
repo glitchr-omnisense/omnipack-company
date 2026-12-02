@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Documents of a deadline from other packages: a service implementing `Base\Company\Deadline\DeadlineDocumentsInterface`
+  (`supports(Deadline)`, `documents(Deadline)`: a list of `Base\Company\Deadline\DeadlineDocument` - label, url,
+  icon), autoconfigured with the tag `company.deadline_documents`, gives buttons on the deadline's page of the back
+  office after « Modifier » and « Traitée », and a discreet « Documents » icon on its row of the list. Without one,
+  nothing changes.
+
 ## [1.2.0]
 
 - The deadlines' actions are pages of their own (omnipack/admin 2.2's `#[CrudAction]`): `Controller\Admin\Deadline\

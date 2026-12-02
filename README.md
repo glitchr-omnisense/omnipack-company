@@ -46,6 +46,9 @@ yield MenuItem::block('company_deadlines', 'company_widget.deadlines', 'fa-solid
 yield MenuItem::linkToCrud(\Base\Company\Entity\Deadline::class, 'Échéances', 'fa-solid fa-calendar-day');
 ```
 
+Another package can attach documents to a deadline - buttons on its page of the back office - through
+`Base\Company\Deadline\DeadlineDocumentsInterface` (see [the back office](docs/back-office.md#documents-of-a-deadline)).
+
 The register identity needs `omnisense/omnistate` and a register of French companies
 (`omnistate/annuaire-entreprises`); without them the bundle gives the SIREN alone.
 

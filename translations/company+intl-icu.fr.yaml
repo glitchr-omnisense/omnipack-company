@@ -52,6 +52,7 @@ admin:
     done_for_help: "La date de l'échéance déjà traitée : plus de rappel pour elle ; une échéance annuelle passe à l'année suivante. Videz pour la rouvrir."
     notes: "Notes"
     mark_done: "Traitée"
+    documents: "Documents"
     marked_done: "« {title} » est traitée : plus de rappel pour cette date."
     office: "Auprès de"
     form: "Formulaire"

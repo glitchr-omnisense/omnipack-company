@@ -52,6 +52,7 @@ admin:
     done_for_help: "The date of the occurrence already handled: no more reminders for it; a yearly deadline moves on to the next year. Clear it to reopen."
     notes: "Notes"
     mark_done: "Done"
+    documents: "Documents"
     marked_done: "\"{title}\" is handled: no more reminders for this date."
     office: "Owed to"
     form: "Form"

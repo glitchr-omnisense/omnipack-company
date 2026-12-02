@@ -21,6 +21,7 @@ return function (ContainerConfigurator $configurator) {
             $src.'/DependencyInjection/',
             $src.'/Entity/',
             $src.'/Model/',
+            $src.'/Deadline/DeadlineDocument.php',
             $src.'/Siren.php',
             $src.'/Controller/Admin/',
             $src.'/Admin/',
