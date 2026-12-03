@@ -42,7 +42,7 @@ Every key is optional; the file can be left out.
 | Path | Written by | Read by |
 |---|---|---|
 | `company.siren` | the settings page | `SiteCompany::siren()` |
-| `company.tax_regime`, `company.vat_regime`, `company.closing`, `company.has_employees`, `company.owns_property`, `company.options.<key>` (the registers' options: `unfurnished_homes_only`, `approval_months`, `turnover`, `corporate_tax`, `vat_last_year`, `cfe_last_year`, `cvae_last_year`, `vat_due_day`, `headcount`) | the settings page (with an obligation register) | `CompanyObligations` ([Legal and tax obligations](obligations.md)) |
+| `company.tax_regime`, `company.vat_regime`, `company.closing`, `company.has_employees`, `company.owns_property`, `company.options.<key>` (the registers' options: `unfurnished_homes_only`, `approval_months`, `turnover`, `corporate_tax`, `vat_last_year`, `cfe_last_year`, `cvae_last_year`, `vat_due_day`, `headcount`, `capital_income`, `capital_income_month`) | the settings page (with an obligation register) | `CompanyObligations` ([Legal and tax obligations](obligations.md)) |
 
 ## Services
 

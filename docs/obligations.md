@@ -44,6 +44,8 @@ is not given, and the register returns the obligations depending on it with a `c
 | `cvae_last_year` | amount, € | the CVAE of the **previous year**: two instalments above 1,500 € |
 | `vat_due_day` | the 15th to the 24th | the day of the month the company's professional account gives for its VAT; empty: the 15th, unconfirmed |
 | `headcount` | whole number | employees: the DSN on the 5th from 50, on the 15th below |
+| `capital_income` | switch | at corporate tax, it pays dividends or interest: the IFU (2561) and the 2777 due; off: both left out (omnistate/france 1.2) |
+| `capital_income_month` | January to December | the month it pays them each year: the 2777 on the 15th of the next |
 
 Amounts are typed in euros (two decimals at most) and given as numbers; whole numbers as integers.
 The figures of a year are to be typed again when the next one closes: the bundle does not age them.

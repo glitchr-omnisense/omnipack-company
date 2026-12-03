@@ -53,6 +53,8 @@ class CompanyObligations
             'cvae_last_year' => ['type' => 'number'],
             'vat_due_day' => ['type' => 'int', 'min' => 15, 'max' => 24],
             'headcount' => ['type' => 'int', 'min' => 0],
+            'capital_income' => ['type' => 'bool'],
+            'capital_income_month' => ['type' => 'int', 'min' => 1, 'max' => 12],
         ],
     ];
 

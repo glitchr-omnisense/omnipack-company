@@ -290,7 +290,7 @@ final class DeadlineSyncTest extends TestCase
         self::assertSame(['company.siren', 'company.tax_regime', 'company.vat_regime', 'company.closing', 'company.has_employees', 'company.owns_property',
             'company.options.unfurnished_homes_only', 'company.options.approval_months', 'company.options.turnover', 'company.options.corporate_tax',
             'company.options.vat_last_year', 'company.options.cfe_last_year', 'company.options.cvae_last_year', 'company.options.vat_due_day',
-            'company.options.headcount'], array_keys($fields), 'the "france" register\'s options, by its own keys');
+            'company.options.headcount', 'company.options.capital_income', 'company.options.capital_income_month'], array_keys($fields), 'the "france" register\'s options, by its own keys');
         self::assertSame(\Symfony\Component\Form\Extension\Core\Type\NumberType::class, $fields['company.options.turnover']['form_type'], 'an amount in euros');
         self::assertSame(array_map('strval', range(15, 24)), array_values($fields['company.options.vat_due_day']['choices']));
         self::assertSame(\Symfony\Component\Form\Extension\Core\Type\IntegerType::class, $fields['company.options.headcount']['form_type']);

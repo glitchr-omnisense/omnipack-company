@@ -41,6 +41,12 @@ settings:
     vat_due_day.unset: "Unknown (the 15th assumed)"
     headcount: "Employees"
     headcount_help: "The number of employees today: the DSN is due on the 5th of the month from 50 employees, on the 15th below."
+    capital_income: "Pays dividends or interest"
+    capital_income_help: "A company at corporate tax paying dividends or interest (partners' current accounts) files the IFU (2561) and the 2777. Unticked: both deadlines are left out."
+    capital_income_month: "Month of the payment"
+    capital_income_month_help: "The month the dividends or interest are paid each year: the 2777 is due on the 15th of the next month."
+    capital_income_month.choice: "{count, select, 1 {January} 2 {February} 3 {March} 4 {April} 5 {May} 6 {June} 7 {July} 8 {August} 9 {September} 10 {October} 11 {November} other {December}}"
+    capital_income_month.unset: "Unknown"
 admin:
   deadline:
     title: "Deadline"

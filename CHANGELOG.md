@@ -1,12 +1,14 @@
 # Changelog
 
-## Unreleased
+## [1.3.0] - 2026-12-03
 
 - Documents of a deadline from other packages: a service implementing `Base\Company\Deadline\DeadlineDocumentsInterface`
   (`supports(Deadline)`, `documents(Deadline)`: a list of `Base\Company\Deadline\DeadlineDocument` - label, url,
   icon), autoconfigured with the tag `company.deadline_documents`, gives buttons on the deadline's page of the back
   office after « Modifier » and « Traitée », and a discreet « Documents » icon on its row of the list. Without one,
   nothing changes.
+- The settings ask omnistate/france 1.2's options `capital_income` (« Verse des dividendes ou des intérêts ») and
+  `capital_income_month` (« Mois du versement »): the IFU (2561) and the 2777 of a company at corporate tax.
 
 ## [1.2.0]
 

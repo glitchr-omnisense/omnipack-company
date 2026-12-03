@@ -41,6 +41,12 @@ settings:
     vat_due_day.unset: "Inconnu (le 15 supposé)"
     headcount: "Effectif salarié"
     headcount_help: "Le nombre de salariés aujourd'hui : la DSN est due le 5 du mois à partir de 50 salariés, le 15 en dessous."
+    capital_income: "Verse des dividendes ou des intérêts"
+    capital_income_help: "Une société à l'impôt sur les sociétés qui verse des dividendes ou des intérêts (comptes courants d'associés) dépose l'IFU (2561) et la 2777. Décoché : ces deux échéances sont retirées."
+    capital_income_month: "Mois du versement"
+    capital_income_month_help: "Le mois où les dividendes ou intérêts sont versés chaque année : la 2777 est due le 15 du mois suivant."
+    capital_income_month.choice: "{count, select, 1 {janvier} 2 {février} 3 {mars} 4 {avril} 5 {mai} 6 {juin} 7 {juillet} 8 {août} 9 {septembre} 10 {octobre} 11 {novembre} other {décembre}}"
+    capital_income_month.unset: "Inconnu"
 admin:
   deadline:
     title: "Échéance"
