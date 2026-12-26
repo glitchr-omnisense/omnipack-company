@@ -38,7 +38,8 @@ class CompanyObligations
 
     /**
      * The options each obligation register reads beyond the profile - by its name(), each option by the register's
-     * own key: its type (bool, int, number: an amount in euros), and a whole number's bounds. The settings page offers
+     * own key: its type (bool, int, number: an amount in euros), a whole number's bounds, and `unknown` where a "no"
+     * is not the same answer as none given. The settings page offers
      * those of the registers installed (offeredOptions()), stored at company.options.<key>; an option left empty is
      * not given, and the register says in an obligation's condition what it then assumes.
      */
@@ -53,7 +54,7 @@ class CompanyObligations
             'cvae_last_year' => ['type' => 'number'],
             'vat_due_day' => ['type' => 'int', 'min' => 15, 'max' => 24],
             'headcount' => ['type' => 'int', 'min' => 0],
-            'capital_income' => ['type' => 'bool'],
+            'capital_income' => ['type' => 'bool', 'unknown' => true],
             'capital_income_month' => ['type' => 'int', 'min' => 1, 'max' => 12],
         ],
     ];
@@ -203,7 +204,8 @@ class CompanyObligations
         return null;
     }
 
-    private static function flag(mixed $value): bool
+    /** @internal the yes of a stored switch, however it was stored */
+    public static function flag(mixed $value): bool
     {
         return true === $value || (\is_scalar($value) && \in_array(strtolower((string) $value), ['1', 'true', 'on', 'yes'], true));
     }

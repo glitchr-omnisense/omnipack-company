@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.1] - 2026-12-26
+
+- « Verse des dividendes ou des intérêts » is a list - yes, no, unknown - in place of a switch. A "no" takes the IFU
+  (2561) and the 2777 off the calendar, no answer keeps the IFU with its condition: an unticked box could not say which,
+  and from omnibridge/symfony 3.5.2 on a box left unticked is stored as no answer. What was stored is read as before.
+
 ## [1.3.0] - 2026-12-03
 
 - Documents of a deadline from other packages: a service implementing `Base\Company\Deadline\DeadlineDocumentsInterface`

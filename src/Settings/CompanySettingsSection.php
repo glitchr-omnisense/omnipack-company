@@ -88,7 +88,7 @@ final class CompanySettingsSection implements SettingsSectionInterface
 
     /**
      * The fields of the options the registers installed read (CompanyObligations::offeredOptions()), by the register's
-     * own key: a switch, a choice for a whole number between bounds, a whole number, an amount in euros. Labels and
+     * own key: a switch, or yes, no and unknown, a choice for a whole number between bounds, a whole number, an amount in euros. Labels and
      * helps settings.option.<key>, settings.option.<key>_help (the help says which year a figure is of).
      *
      * @return array<string, array<string, mixed>>
@@ -99,6 +99,9 @@ final class CompanySettingsSection implements SettingsSectionInterface
         foreach ($this->obligations->offeredOptions() as $key => $option) {
             $base = ['required' => false, 'label' => $this->trans('option.'.$key), 'help' => $this->trans('option.'.$key.'_help')];
             $fields[CompanyObligations::OPTIONS.$key] = match (true) {
+                'bool' === $option['type'] && ($option['unknown'] ?? false) => $base + [
+                    'choice_value' => static fn (mixed $value): ?string => null === $value || '' === $value ? null : (CompanyObligations::flag($value) ? '1' : '0'),
+                ] + $choice([$this->trans('yes') => true, $this->trans('no') => false], $this->trans('option.'.$key.'.unset')),
                 'bool' === $option['type'] => ['form_type' => BooleanType::class] + $base,
                 'int' === $option['type'] && isset($option['min'], $option['max']) => $base + $choice($this->range($key, $option['min'], $option['max']), $this->trans('option.'.$key.'.unset')),
                 'int' === $option['type'] => ['form_type' => IntegerType::class, 'attr' => ['min' => $option['min'] ?? null], 'constraints' => [new PositiveOrZero()]] + $base,

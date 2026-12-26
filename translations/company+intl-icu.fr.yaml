@@ -18,6 +18,8 @@ settings:
   closing_help: "Le jour de clôture de l'exercice social ; le 29 février vaut le dernier jour de février."
   has_employees: "La société emploie des salariés"
   owns_property: "La société détient des biens immobiliers"
+  "yes": "Oui"
+  "no": "Non"
   option:
     unfurnished_homes_only: "Loue uniquement des logements vides"
     unfurnished_homes_only_help: "Une SCI qui ne loue que des logements nus est hors du champ de la CFE et de la CVAE."
@@ -42,7 +44,8 @@ settings:
     headcount: "Effectif salarié"
     headcount_help: "Le nombre de salariés aujourd'hui : la DSN est due le 5 du mois à partir de 50 salariés, le 15 en dessous."
     capital_income: "Verse des dividendes ou des intérêts"
-    capital_income_help: "Une société à l'impôt sur les sociétés qui verse des dividendes ou des intérêts (comptes courants d'associés) dépose l'IFU (2561) et la 2777. Décoché : ces deux échéances sont retirées."
+    capital_income_help: "Une société à l'impôt sur les sociétés qui verse des dividendes ou des intérêts (comptes courants d'associés) dépose l'IFU (2561) et la 2777. Non : ces deux échéances sont retirées. Inconnu : l'IFU reste au calendrier, sous condition."
+    capital_income.unset: "Inconnu"
     capital_income_month: "Mois du versement"
     capital_income_month_help: "Le mois où les dividendes ou intérêts sont versés chaque année : la 2777 est due le 15 du mois suivant."
     capital_income_month.choice: "{count, select, 1 {janvier} 2 {février} 3 {mars} 4 {avril} 5 {mai} 6 {juin} 7 {juillet} 8 {août} 9 {septembre} 10 {octobre} 11 {novembre} other {décembre}}"

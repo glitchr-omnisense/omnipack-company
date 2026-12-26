@@ -294,6 +294,8 @@ final class DeadlineSyncTest extends TestCase
         self::assertSame(\Symfony\Component\Form\Extension\Core\Type\NumberType::class, $fields['company.options.turnover']['form_type'], 'an amount in euros');
         self::assertSame(array_map('strval', range(15, 24)), array_values($fields['company.options.vat_due_day']['choices']));
         self::assertSame(\Symfony\Component\Form\Extension\Core\Type\IntegerType::class, $fields['company.options.headcount']['form_type']);
+        $income = $fields['company.options.capital_income'];
+        self::assertSame([[true, false], ['1', '0', '0', null]], [array_values($income['choices']), array_map($income['choice_value'], [true, false, '0', null])], 'a "no" takes two deadlines away, no answer keeps one: not a switch');
         self::assertSame(['income_tax', 'corporate_tax'], array_values($fields['company.tax_regime']['choices']));
         self::assertContains('12-31', $fields['company.closing']['choices']);
         self::assertCount(366, $fields['company.closing']['choices']);
